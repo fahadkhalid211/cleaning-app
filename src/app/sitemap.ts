@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { BRAND } from '@/lib/config';
+import { SERVICE_SLUGS } from '@/lib/service-slugs';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = BRAND.url.replace(/\/+$/, '');
@@ -10,6 +11,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const publicRoutes = [
     { path: '', priority: 1.0, changeFrequency: 'daily' as const },
     { path: '/book', priority: 0.9, changeFrequency: 'weekly' as const },
+    ...Object.values(SERVICE_SLUGS).map((slug) => ({
+      path: `/services/${slug}`,
+      priority: 0.85,
+      changeFrequency: 'weekly' as const,
+    })),
     { path: '/login', priority: 0.5, changeFrequency: 'monthly' as const },
   ];
 

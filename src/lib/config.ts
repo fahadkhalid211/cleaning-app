@@ -2,8 +2,8 @@
 
 export const BRAND = {
   name: 'Hoodie',
-  phone: '020 3000 0000',
-  phoneHref: 'tel:+442030000000',
+  phone: '020 8058 0418',
+  phoneHref: 'tel:+442080580418',
   email: 'hello@hoodie.services',
   domain: 'hoodie.services',
   url: 'https://hoodie.services',

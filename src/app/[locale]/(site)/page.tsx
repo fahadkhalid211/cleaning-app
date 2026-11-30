@@ -19,6 +19,7 @@ import {
 import { BRAND, formatMoney } from '@/lib/config';
 import { getCatalog } from '@/lib/server/catalog';
 import { SERVICE_SEED } from '@/lib/catalog-seed';
+import { servicePath } from '@/lib/service-slugs';
 import { ServiceIcon } from '@/components/ServiceIcon';
 import { buttonClass } from '@/components/styles';
 import { getDictionary, type Locale } from '@/lib/i18n';
@@ -281,7 +282,7 @@ async function ServicesGrid({
         return (
           <li key={s.id}>
             <Link
-              href={`/${locale}/book?service=${s.id}`}
+              href={`/${locale}${servicePath(s.id)}`}
               className="group flex h-full flex-col rounded-card border border-line bg-white p-7 transition hover:-translate-y-1 hover:shadow-pop"
             >
               <div className="flex items-start justify-between gap-4">

@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { ChevronDown, Menu, Phone, User, X } from 'lucide-react';
 import { BRAND } from '@/lib/config';
 import { SERVICE_SEED } from '@/lib/catalog-seed';
+import { servicePath } from '@/lib/service-slugs';
 import type { MeResponse } from '@/lib/types';
 import { api } from '@/lib/api';
 import { ButtonLink } from '@/components/ui';
@@ -81,7 +82,7 @@ export function SiteHeader() {
                 <ul className="w-72 rounded-card bg-white border border-line shadow-pop p-2">
                   {localizedServices.map((s) => (
                     <li key={s.id}>
-                      <Link href={l(`/book?service=${s.id}`)} className="block rounded-lg px-4 py-3 hover:bg-soft">
+                      <Link href={l(servicePath(s.id))} className="block rounded-lg px-4 py-3 hover:bg-soft">
                         <span className="block font-semibold">{s.title}</span>
                         <span className="block text-[0.9rem] text-muted">{s.short}</span>
                       </Link>
@@ -195,7 +196,7 @@ export function SiteHeader() {
                 <ul className="divide-y divide-line">
                   {localizedServices.map((s) => (
                     <li key={s.id}>
-                      <Link href={l(`/book?service=${s.id}`)} className="block py-3.5 text-base font-medium">
+                      <Link href={l(servicePath(s.id))} className="block py-3.5 text-base font-medium">
                         {s.title}
                       </Link>
                     </li>

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Mail, Phone } from 'lucide-react';
 import { BRAND } from '@/lib/config';
 import { SERVICE_SEED } from '@/lib/catalog-seed';
+import { servicePath } from '@/lib/service-slugs';
 import { Logo } from './Logo';
 import { useI18n } from '@/lib/i18n';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -39,7 +40,7 @@ export function SiteFooter() {
 
         <FooterCol title={t.common.services}>
           {localizedServices.map((s) => (
-            <FooterLink key={s.id} href={l(`/book?service=${s.id}`)}>
+            <FooterLink key={s.id} href={l(servicePath(s.id))}>
               {s.title}
             </FooterLink>
           ))}
