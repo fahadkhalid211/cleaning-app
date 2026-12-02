@@ -35,6 +35,14 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS ix_sessions_user ON sessions(user_id);
 
+CREATE TABLE IF NOT EXISTS password_resets (
+  token_hash TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS ix_password_resets_user ON password_resets(user_id);
+
 CREATE TABLE IF NOT EXISTS services (
   id              TEXT PRIMARY KEY,
   title           TEXT NOT NULL,
@@ -209,18 +217,28 @@ function seed(db: DatabaseSync) {
     console.log(`[db] Seeded ${ADDON_SEED.length} addons`);
   }
 
-  // Admin account sync: Always verify / sync admin credentials on boot if ADMIN_EMAIL is set
-  const { ADMIN_NAME, ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
+  // Admin account sync on boot when ADMIN_EMAIL is set.
+  // ADMIN_PASSWORD is only used to create the admin (or when the admin email changes),
+  // so a password changed later with "Forgot password?" survives restarts and redeploys.
+  // To force the password back to ADMIN_PASSWORD, set ADMIN_PASSWORD_RESET=true for one restart.
+  const { ADMIN_NAME, ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_PASSWORD_RESET } = process.env;
   if (ADMIN_EMAIL && ADMIN_PASSWORD && ADMIN_PASSWORD.length >= 8) {
     const cleanEmail = ADMIN_EMAIL.trim().toLowerCase();
     const existing = db.prepare('SELECT id, role FROM users WHERE email = ?').get(cleanEmail) as { id: number; role: string } | undefined;
     if (existing) {
-      db.prepare("UPDATE users SET name = ?, password_hash = ?, role = 'admin', active = 1 WHERE id = ?").run(
-        ADMIN_NAME || 'Hoodie',
-        hashPassword(ADMIN_PASSWORD),
-        existing.id,
-      );
-      console.log(`[db] Synced admin account for ${cleanEmail}`);
+      const setPassword = existing.role !== 'admin' || ADMIN_PASSWORD_RESET === 'true';
+      if (setPassword) {
+        db.prepare("UPDATE users SET name = ?, password_hash = ?, role = 'admin', active = 1 WHERE id = ?").run(
+          ADMIN_NAME || 'Hoodie',
+          hashPassword(ADMIN_PASSWORD),
+          existing.id,
+        );
+        db.prepare('DELETE FROM sessions WHERE user_id = ?').run(existing.id);
+        console.log(`[db] Set admin password from ADMIN_PASSWORD for ${cleanEmail}`);
+      } else {
+        db.prepare("UPDATE users SET name = ?, active = 1 WHERE id = ?").run(ADMIN_NAME || 'Hoodie', existing.id);
+        console.log(`[db] Admin account ${cleanEmail} found; keeping its current password`);
+      }
     } else {
       const anyAdmin = db.prepare("SELECT id FROM users WHERE role = 'admin' LIMIT 1").get() as { id: number } | undefined;
       if (anyAdmin) {

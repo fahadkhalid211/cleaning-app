@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { api, ApiError, safeNext } from '@/lib/api';
@@ -52,13 +53,23 @@ export function LoginForm({ portal }: { portal: Portal }) {
         maxLength={254}
         autoFocus
       />
-      <TextField
-        label={portal === 'customer' ? a.passwordLabel : 'Password'}
-        type="password"
-        autoComplete="current-password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      />
+      <div>
+        <TextField
+          label={portal === 'customer' ? a.passwordLabel : 'Password'}
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <p className="mt-2 text-right">
+          <Link
+            href={l(`/forgot-password?portal=${portal}`)}
+            className="text-[0.95rem] font-semibold text-brand-strong underline-offset-4 hover:underline"
+          >
+            {locale === 'cn' ? '忘记密码？' : 'Forgot password?'}
+          </Link>
+        </p>
+      </div>
       <Button
         type="submit"
         size="lg"
@@ -68,12 +79,11 @@ export function LoginForm({ portal }: { portal: Portal }) {
       >
         {portal === 'customer' ? a.loginSubmit : 'Log in'}
       </Button>
-      <p className="text-center text-muted">
-        {portal === 'customer' ? a.forgotPassword : 'Forgotten your password? Call us on'}{' '}
+      <p className="text-center text-muted text-[0.95rem]">
+        {locale === 'cn' ? '需要帮助？请致电' : 'Need help? Call us on'}{' '}
         <a href={BRAND.phoneHref} className="font-semibold text-ink underline underline-offset-4">
           {BRAND.phone}
         </a>
-        {portal !== 'customer' && ' or ask your manager'}.
       </p>
     </form>
   );
