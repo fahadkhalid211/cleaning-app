@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { CalendarDays, ClipboardList, LayoutDashboard, PoundSterling, Search, UserPlus, Users } from 'lucide-react';
+import { BedDouble, CalendarDays, ClipboardList, LayoutDashboard, PoundSterling, Search, UserPlus, Users } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { formatMoney } from '@/lib/config';
 import { addDays, formatDateLong, formatTimeRange, nowInBusinessTz } from '@/lib/dates';
@@ -10,11 +10,13 @@ import { STATUS_LABEL, type BookingStatus, type BookingView, type Catalog, type 
 import { StatusBadge } from '@/components/BookingBits';
 import { PortalShell } from '@/components/portal/PortalShell';
 import { Alert, Button, Card, cx, Modal, Spinner, TextField } from '@/components/ui';
+import { HostelAdmin } from './HostelAdmin';
 
-type Tab = 'overview' | 'bookings' | 'cleaners' | 'prices' | 'customers';
+type Tab = 'overview' | 'bookings' | 'hostel' | 'cleaners' | 'prices' | 'customers';
 const TABS: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'bookings', label: 'Bookings', icon: ClipboardList },
+  { id: 'bookings', label: 'Cleaning bookings', icon: ClipboardList },
+  { id: 'hostel', label: 'Staff hostel', icon: BedDouble },
   { id: 'cleaners', label: 'Cleaners', icon: Users },
   { id: 'prices', label: 'Prices', icon: PoundSterling },
   { id: 'customers', label: 'Customers', icon: CalendarDays },
@@ -73,6 +75,7 @@ export function AdminDashboard() {
         <div className="mt-6">
           {tab === 'overview' && <Overview call={call} />}
           {tab === 'bookings' && <Bookings call={call} />}
+          {tab === 'hostel' && <HostelAdmin call={call} />}
           {tab === 'cleaners' && <Cleaners call={call} />}
           {tab === 'prices' && <Prices call={call} />}
           {tab === 'customers' && <Customers call={call} />}
@@ -202,7 +205,7 @@ function Bookings({ call }: { call: Call }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
-        <h1 className="text-3xl font-semibold">Bookings</h1>
+        <h1 className="text-3xl font-semibold">Cleaning bookings</h1>
         <div className="flex flex-wrap gap-2">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted" aria-hidden />

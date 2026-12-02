@@ -14,7 +14,9 @@ import {
   Zap,
 } from 'lucide-react';
 import { BRAND, formatMoney } from '@/lib/config';
+import { connection } from 'next/server';
 import { HOSTEL_ROOMS_SEED } from '@/lib/hostel-seed';
+import { listHostelRooms } from '@/lib/server/hostel';
 import { getDictionary, type Locale } from '@/lib/i18n';
 import { HostelSearchBar } from '@/components/hostel/HostelSearchBar';
 
@@ -66,7 +68,11 @@ export default async function HostelLandingPage({
     { icon: Wifi, text: h.hero.highlights.gigabitWifi },
     { icon: ShieldCheck, text: h.hero.highlights.keycardEntry },
   ];
-  const fromPrice = Math.min(...HOSTEL_ROOMS_SEED.map((r) => r.basePriceNight));
+  // Live rooms and prices from the database, so admin edits show here straight away.
+  await connection();
+  const dbRooms = listHostelRooms();
+  const rooms = dbRooms.length ? dbRooms : HOSTEL_ROOMS_SEED;
+  const fromPrice = Math.min(...rooms.map((r) => r.basePriceNight));
 
   return (
     <div className="bg-white">
@@ -123,7 +129,7 @@ export default async function HostelLandingPage({
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            {HOSTEL_ROOMS_SEED.map((room) => {
+            {rooms.map((room) => {
               const typeLabel = h.rooms.types[room.type] || room.type;
               const roomTrans = h.rooms.items[room.id] || h.rooms.items[room.slug];
               const r = roomTrans
