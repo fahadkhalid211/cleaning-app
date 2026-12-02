@@ -63,6 +63,7 @@ CREATE TABLE IF NOT EXISTS addons (
   description  TEXT NOT NULL,
   price        REAL NOT NULL CHECK (price >= 0),
   duration_min INTEGER NOT NULL CHECK (duration_min >= 0),
+  per_hour     INTEGER NOT NULL DEFAULT 0,
   sort         INTEGER NOT NULL DEFAULT 0,
   active       INTEGER NOT NULL DEFAULT 1
 );
@@ -195,6 +196,21 @@ function migrate(db: DatabaseSync) {
   } catch (e) {
     console.warn('[db] Migration notice:', e);
   }
+  try {
+    const addonCols = new Set((db.prepare('PRAGMA table_info(addons)').all() as { name: string }[]).map((c) => c.name));
+    if (!addonCols.has('per_hour')) {
+      db.exec('ALTER TABLE addons ADD COLUMN per_hour INTEGER NOT NULL DEFAULT 0;');
+      // Ironing used to be "one basket (up to 15 items)"; it is now booked by the hour.
+      db.prepare(
+        `UPDATE addons SET per_hour = 1, name = 'Ironing',
+                description = 'Clothes and linen pressed and hung. Choose how many hours.',
+                price = CASE WHEN price = 18 THEN 20 ELSE price END, duration_min = 60
+          WHERE id = 'ironing'`,
+      ).run();
+    }
+  } catch (e) {
+    console.warn('[db] Add-on migration notice:', e);
+  }
 }
 
 function seed(db: DatabaseSync) {
@@ -212,8 +228,8 @@ function seed(db: DatabaseSync) {
 
   const addonCount = db.prepare('SELECT COUNT(*) AS n FROM addons').get() as { n: number };
   if (addonCount.n === 0) {
-    const ins = db.prepare('INSERT INTO addons (id, name, description, price, duration_min, sort) VALUES (?, ?, ?, ?, ?, ?)');
-    ADDON_SEED.forEach((a, i) => ins.run(a.id, a.name, a.description, a.price, a.durationMin, i));
+    const ins = db.prepare('INSERT INTO addons (id, name, description, price, duration_min, per_hour, sort) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    ADDON_SEED.forEach((a, i) => ins.run(a.id, a.name, a.description, a.price, a.durationMin, a.perHour ? 1 : 0, i));
     console.log(`[db] Seeded ${ADDON_SEED.length} addons`);
   }
 

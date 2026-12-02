@@ -71,13 +71,16 @@ export function getDepositPercentage(): number {
   return Math.round(raw);
 }
 
-export function calculateDeposit(total: number): {
+/** Staff hostel stays are always paid in full when booked (DEPOSIT_PERCENT only applies to cleaning). */
+export const HOSTEL_DEPOSIT_PERCENT = 100;
+
+export function calculateDeposit(total: number, percentOverride?: number): {
   depositAmount: number;
   balanceAmount: number;
   depositPercentage: number;
   isFullPayment: boolean;
 } {
-  const percent = getDepositPercentage();
+  const percent = percentOverride ?? getDepositPercentage();
   if (percent >= 100) {
     return { depositAmount: total, balanceAmount: 0, depositPercentage: 100, isFullPayment: true };
   }

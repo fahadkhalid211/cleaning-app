@@ -4,7 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { LIMITS, SCHEDULE } from '@/lib/config';
 import { daysBetween, nowInBusinessTz } from '@/lib/dates';
 import { FREQUENCIES, quote, type Frequency, type Rooms } from '@/lib/pricing';
-import type { AccessMethod, BookingStatus, BookingView, Catalog } from '@/lib/types';
+import { MAX_ADDON_HOURS, type AccessMethod, type BookingStatus, type BookingView, type Catalog } from '@/lib/types';
 import { audit, isUniqueViolation, transaction } from './db';
 import { HttpError } from './http';
 import { assertBookableDate, candidateStarts, isCleanerFree, pickCleaner } from './scheduling';
@@ -18,7 +18,7 @@ export interface BookingDraft {
   serviceTitle: string;
   frequency: Frequency;
   rooms: Rooms;
-  addons: { id: string; name: string; price: number }[];
+  addons: { id: string; name: string; price: number; hours?: number }[];
   date: string;
   startMin: number;
   durationMin: number;
@@ -50,7 +50,10 @@ export function parseJob(body: Record<string, unknown>, catalog: Catalog) {
 
   const requested = Array.isArray(body.addonIds) ? body.addonIds : [];
   if (requested.length > catalog.addons.length) throw new HttpError(400, 'Invalid extras.', 'addonIds');
-  const addons = catalog.addons.filter((a) => requested.includes(a.id));
+  const hoursIn = (body.addonHours ?? {}) as Record<string, unknown>;
+  const addons = catalog.addons
+    .filter((a) => requested.includes(a.id))
+    .map((a) => (a.perHour ? { ...a, hours: v.int(hoursIn[a.id] ?? 1, 'addonIds', `Hours of ${a.name}`, 1, MAX_ADDON_HOURS) } : a));
   if (addons.length !== new Set(requested).size) throw new HttpError(400, 'One of the extras is no longer available. Please review your extras.', 'addonIds');
 
   const frequency = v.oneOf(body.frequency, FREQUENCY_IDS, 'frequency', 'how often');
@@ -69,7 +72,11 @@ export function parseDraft(body: Record<string, unknown>, catalog: Catalog): Boo
     serviceTitle: job.service.title,
     frequency: job.frequency,
     rooms: job.rooms,
-    addons: job.addons.map((a) => ({ id: a.id, name: a.name, price: a.price })),
+    addons: job.addons.map((a) =>
+      'hours' in a && a.hours
+        ? { id: a.id, name: `${a.name} (${a.hours} ${a.hours === 1 ? 'hour' : 'hours'})`, price: Math.round(a.price * a.hours * 100) / 100, hours: a.hours }
+        : { id: a.id, name: a.name, price: a.price },
+    ),
     date: body.date,
     startMin,
     durationMin: job.quote.durationMin,

@@ -215,7 +215,7 @@ export const enDictionary: TranslationDictionary = {
       ctaExploreRooms: 'Explore Dorm Rooms',
       highlights: {
         instantSelection: 'Instant Bed Selection',
-        depositOption: '20% Deposit Option',
+        depositOption: 'Pay in full, nothing on arrival',
         gigabitWifi: 'Free Gigabit Wi-Fi',
         keycardEntry: '24/7 Keycard Entry',
       },
@@ -455,8 +455,8 @@ export const enDictionary: TranslationDictionary = {
           a: 'Yes! Every bed comes freshly made with hotel-grade 100% Egyptian cotton sheets, an anti-allergy duvet, and two pillows. Fluffy bath towels can be rented during checkout or on arrival.',
         },
         {
-          q: 'Can I pay a small deposit to secure my stay?',
-          a: 'Yes. You can reserve your exact bed immediately with a flexible 20% deposit via PayPal, debit card, or credit card. The remaining balance can be settled prior to or upon arrival.',
+          q: 'How do I pay for my stay?',
+          a: 'You pay the full cost of your stay when you book, by PayPal, debit card or credit card. There is nothing left to pay when you arrive.',
         },
         {
           q: 'Are the dormitories secure?',
@@ -479,7 +479,7 @@ export const enDictionary: TranslationDictionary = {
   hostelBook: {
     metaTitle: 'Choose Your Bed & Book | Interactive London Hostel Floorplan',
     metaDesc:
-      'Select your exact bunk bed or pod in our Central London hostel. Interactive floorplan, upper/lower tier selection, add-on options, and secure PayPal deposit.',
+      'Select your exact bunk bed or pod in our Central London hostel. Interactive floorplan, upper/lower tier selection, add-on options, and secure PayPal payment.',
     backToOverview: 'Back to Hostel Overview',
     instantConfirm: 'Instant Confirmation',
     liveBunkMap: 'Live Graphical Bunk Map',
@@ -533,7 +533,7 @@ export const enDictionary: TranslationDictionary = {
       tier: 'Tier',
       nightlyRate: 'Rate',
       stayTotal: 'Stay Total',
-      depositToday: 'Deposit Due Now',
+      depositToday: 'Pay Now',
       continueBtn: 'Continue to Guest Details',
     },
     addons: {
@@ -598,11 +598,11 @@ export const enDictionary: TranslationDictionary = {
       basePriceLabel: 'Accommodation Total',
       extrasLabel: 'Extras Total',
       totalCostLabel: 'Total Stay Cost',
-      depositDueTodayLabel: 'Deposit Payable Now (20%)',
-      balanceAtCheckinLabel: 'Balance Due at Check-in',
+      depositDueTodayLabel: 'Pay Now (100%)',
+      balanceAtCheckinLabel: 'Nothing to pay at check-in',
       depositNotice:
-        'Your bed reservation is held for 15 minutes during checkout. The remaining balance is payable upon arrival.',
-      payWithPaypalBtn: 'Pay Deposit with PayPal',
+        'Your bed is held for 15 minutes while you check out. The full stay is paid now, so there is nothing to pay on arrival.',
+      payWithPaypalBtn: 'Pay in Full with PayPal',
       payOnArrivalBtn: 'Confirm & Pay on Arrival',
       processingPayment: 'Connecting to PayPal checkout...',
       confirmAndPayBtn: 'Confirm Reservation',
@@ -679,10 +679,10 @@ export const enDictionary: TranslationDictionary = {
       checkOut: 'Check-out',
       nights: 'nights',
       total: 'Total',
-      depositPaid: 'Deposit Paid',
-      balanceDue: 'Balance Due on Arrival',
+      depositPaid: 'Paid',
+      balanceDue: 'Nothing Due on Arrival',
       status: 'Status',
-      statusPaid: 'Deposit Paid',
+      statusPaid: 'Paid in Full',
       statusConfirmed: 'Confirmed',
       statusPending: 'Pending',
       cancelBtn: 'Cancel Reservation',
@@ -760,8 +760,8 @@ export const enDictionary: TranslationDictionary = {
       description: 'Emptied, wiped and put back',
     },
     ironing: {
-      name: 'Ironing (one basket)',
-      description: 'Up to 15 items pressed and hung',
+      name: 'Ironing',
+      description: 'Clothes and linen pressed and hung. Choose how many hours.',
     },
     laundry: {
       name: 'Laundry service',

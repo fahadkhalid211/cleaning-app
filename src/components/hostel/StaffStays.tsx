@@ -53,10 +53,10 @@ export function StaffStays({ justBooked, payment }: { justBooked?: string | null
       </div>
 
       {isHostelRef && payment === 'cancelled' && (
-        <Alert tone="warn" className="mb-4">Your stay {justBooked} is saved, but the deposit has not been paid yet.</Alert>
+        <Alert tone="warn" className="mb-4">Your stay {justBooked} is saved, but it has not been paid yet.</Alert>
       )}
       {isHostelRef && payment === 'failed' && (
-        <Alert tone="error" className="mb-4">We couldn&apos;t confirm the payment for {justBooked}. Use &quot;Pay deposit&quot; to try again.</Alert>
+        <Alert tone="error" className="mb-4">We couldn&apos;t confirm the payment for {justBooked}. Use &quot;Pay now&quot; to try again.</Alert>
       )}
       {isHostelRef && !payment && (
         <Alert tone="success" className="mb-4">Your stay is booked. Reference: <strong>{justBooked}</strong>.</Alert>
@@ -78,8 +78,8 @@ export function StaffStays({ justBooked, payment }: { justBooked?: string | null
                   </div>
                   <div className="flex items-center gap-2">
                     {h.paymentStatus === 'paid' && <Badge tone="success">Paid</Badge>}
-                    {h.paymentStatus === 'deposit_paid' && <Badge tone="brand">Deposit paid</Badge>}
-                    {h.paymentStatus === 'unpaid' && <Badge tone="warn">Deposit unpaid</Badge>}
+                    {h.paymentStatus === 'deposit_paid' && <Badge tone="brand">Part paid</Badge>}
+                    {h.paymentStatus === 'unpaid' && <Badge tone="warn">Not paid</Badge>}
                     <Badge tone={STATUS[h.status].tone}>{STATUS[h.status].label}</Badge>
                   </div>
                 </div>
@@ -131,7 +131,7 @@ function PayDepositButton({ h }: { h: HostelBookingView }) {
   }
   return (
     <Button size="sm" onClick={onPay} loading={busy} disabled={busy}>
-      <Lock className="size-3.5" aria-hidden /> Pay deposit ({formatMoney(h.depositAmount)})
+      <Lock className="size-3.5" aria-hidden /> Pay now ({formatMoney(h.total)})
     </Button>
   );
 }

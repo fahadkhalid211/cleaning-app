@@ -44,10 +44,15 @@ export interface Addon {
   id: string;
   name: string;
   description: string;
+  /** For per-hour extras this is the price and minutes for one hour. */
   price: number;
   durationMin: number;
+  perHour: boolean;
   active: boolean;
 }
+
+/** Most hours a customer can book of a per-hour extra. */
+export const MAX_ADDON_HOURS = 4;
 
 export interface Catalog {
   services: Service[];
@@ -68,7 +73,7 @@ export interface BookingView {
   serviceTitle: string;
   frequency: Frequency;
   rooms: Rooms;
-  addons: { id: string; name: string; price: number }[];
+  addons: { id: string; name: string; price: number; hours?: number }[];
   date: string;
   startMin: number;
   durationMin: number;

@@ -321,7 +321,8 @@ async function ServicesGrid({
             return (
               <li key={a.id} className="flex justify-between gap-4 py-2.5">
                 <span className="text-white/80">{name}</span>
-                <span className="font-semibold">{formatMoney(a.price)}</span>
+                <span className="font-semibold">{formatMoney(a.price)}
+                {a.perHour && (locale === 'cn' ? '/小时' : '/hr')}</span>
               </li>
             );
           })}

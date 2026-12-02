@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/server/auth';
 import { clientIp, HttpError, rateLimit, readJson, route } from '@/lib/server/http';
 import { createHostelBooking, getHostelRoom, getHostelBeds, listHostelBookingsForCustomer } from '@/lib/server/hostel';
-import { calculateDeposit, createCheckoutSession, isPayPalConfigured } from '@/lib/server/paypal';
+import { calculateDeposit, HOSTEL_DEPOSIT_PERCENT, createCheckoutSession, isPayPalConfigured } from '@/lib/server/paypal';
 import { HOSTEL_ADDONS_SEED } from '@/lib/hostel-seed';
 
 interface HostelBookingRequestBody {
@@ -87,7 +87,7 @@ export const POST = route(async (req) => {
   const addonsTotal = verifiedAddons.reduce((sum, a) => sum + a.price, 0);
   const total = Math.round((subtotal + addonsTotal) * 100) / 100;
 
-  const { depositAmount, balanceAmount, depositPercentage, isFullPayment } = calculateDeposit(total);
+  const { depositAmount, balanceAmount, depositPercentage, isFullPayment } = calculateDeposit(total, HOSTEL_DEPOSIT_PERCENT);
 
   const ref = createHostelBooking(
     customerId,

@@ -73,7 +73,7 @@ export function AdminDashboard() {
           ))}
         </nav>
         <div className="mt-6">
-          {tab === 'overview' && <Overview call={call} />}
+          {tab === 'overview' && <Overview call={call} openHostel={() => setTab('hostel')} />}
           {tab === 'bookings' && <Bookings call={call} />}
           {tab === 'hostel' && <HostelAdmin call={call} />}
           {tab === 'cleaners' && <Cleaners call={call} />}
@@ -97,9 +97,29 @@ interface Stats {
   activeCleaners: number;
   customers: number;
   recent: { at: string; action: string; details: string }[];
+  hostel: {
+    stayingTonight: number;
+    bedsInService: number;
+    arrivalsToday: number;
+    departuresToday: number;
+    upcoming: number;
+    unpaid: number;
+    revenueMonth: number;
+    next: {
+      ref: string;
+      guestName: string;
+      roomName: string;
+      bedLabel: string;
+      checkIn: string;
+      checkOut: string;
+      status: 'confirmed' | 'checked_in';
+      paymentStatus: 'unpaid' | 'deposit_paid' | 'paid';
+      total: number;
+    }[];
+  };
 }
 
-function Overview({ call }: { call: Call }) {
+function Overview({ call, openHostel }: { call: Call; openHostel: () => void }) {
   const [s, setS] = useState<Stats | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -132,6 +152,7 @@ function Overview({ call }: { call: Call }) {
           </li>
         ))}
       </ul>
+      <HostelOverview h={s.hostel} today={s.today} openHostel={openHostel} />
       <Card>
         <h2 className="p-5 text-xl font-semibold border-b border-line">Recent activity</h2>
         {s.recent.length === 0 ? (
@@ -149,6 +170,73 @@ function Overview({ call }: { call: Call }) {
         )}
       </Card>
     </div>
+  );
+}
+
+function HostelOverview({ h, today, openHostel }: { h: Stats['hostel']; today: string; openHostel: () => void }) {
+  const occupancy = h.bedsInService ? Math.round((h.stayingTonight / h.bedsInService) * 100) : 0;
+  const tiles = [
+    { label: 'Staying tonight', value: `${h.stayingTonight} / ${h.bedsInService}`, sub: `${occupancy}% of beds` },
+    { label: 'Arriving today', value: h.arrivalsToday },
+    { label: 'Leaving today', value: h.departuresToday },
+    { label: 'Upcoming stays', value: h.upcoming },
+    { label: 'Stay value this month', value: formatMoney(h.revenueMonth) },
+  ];
+  return (
+    <Card>
+      <div className="flex flex-wrap items-center justify-between gap-3 p-5 border-b border-line">
+        <h2 className="flex items-center gap-2 text-xl font-semibold">
+          <BedDouble className="size-5" aria-hidden /> Staff hostel
+        </h2>
+        <Button variant="secondary" size="sm" onClick={openHostel}>
+          Manage stays
+        </Button>
+      </div>
+      {h.unpaid > 0 && (
+        <div className="px-5 pt-5">
+          <Alert tone="warn">
+            {h.unpaid === 1 ? '1 current or upcoming stay has' : `${h.unpaid} current or upcoming stays have`} not been paid in full.
+          </Alert>
+        </div>
+      )}
+      <ul className="grid grid-cols-2 lg:grid-cols-5 gap-4 p-5">
+        {tiles.map((t) => (
+          <li key={t.label} className="rounded-2xl bg-soft p-4">
+            <p className="text-muted">{t.label}</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums">{t.value}</p>
+            {t.sub && <p className="text-sm text-muted">{t.sub}</p>}
+          </li>
+        ))}
+      </ul>
+      {h.next.length === 0 ? (
+        <p className="px-5 pb-5 text-muted">No current or upcoming stays.</p>
+      ) : (
+        <ul className="divide-y divide-line border-t border-line">
+          {h.next.map((b) => (
+            <li key={b.ref} className="px-5 py-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span className="font-semibold min-w-40">{b.guestName}</span>
+              <span className="text-muted">
+                {b.roomName} · Bed {b.bedLabel}
+              </span>
+              <span className="text-muted tabular-nums">
+                {b.checkIn === today ? 'Arrives today' : b.checkIn < today ? 'In house' : formatDateLong(b.checkIn)} → {formatDateLong(b.checkOut)}
+              </span>
+              <span className="ml-auto flex items-center gap-3">
+                <span
+                  className={cx(
+                    'text-sm font-semibold',
+                    b.paymentStatus === 'paid' ? 'text-emerald-600' : 'text-amber-700',
+                  )}
+                >
+                  {b.paymentStatus === 'paid' ? 'Paid' : b.paymentStatus === 'deposit_paid' ? 'Part paid' : 'Not paid'}
+                </span>
+                <span className="font-semibold tabular-nums">{formatMoney(b.total)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 
@@ -612,10 +700,10 @@ function Prices({ call }: { call: Call }) {
         {cat.addons.map((a) => (
           <PriceRow
             key={a.id}
-            title={a.name}
+            title={a.perHour ? `${a.name} (per hour)` : a.name}
             fields={[
-              { key: 'price', label: 'Price £', value: a.price, step: 0.5 },
-              { key: 'durationMin', label: 'Minutes', value: a.durationMin, step: 5, int: true },
+              { key: 'price', label: a.perHour ? '£ / hour' : 'Price £', value: a.price, step: 0.5 },
+              { key: 'durationMin', label: a.perHour ? 'Minutes / hour' : 'Minutes', value: a.durationMin, step: 5, int: true },
             ]}
             active={a.active}
             onSave={(v, active) => save(`/api/admin/addons/${a.id}`, { ...v, active }, a.name)}

@@ -215,7 +215,7 @@ export const cnDictionary: TranslationDictionary = {
       ctaExploreRooms: '浏览全部宿舍房型',
       highlights: {
         instantSelection: '实时锁定指定床位',
-        depositOption: '仅需20%定金即可预订',
+        depositOption: '预订时全额付款，到店无需再付',
         gigabitWifi: '全覆盖千兆极速Wi-Fi',
         keycardEntry: '24小时智能门卡门禁',
       },
@@ -266,7 +266,7 @@ export const cnDictionary: TranslationDictionary = {
         },
         {
           title: '安全便捷的 PayPal 与银行卡结算',
-          text: '无缝连接您信赖的统一安全账户与支付网关。支持20%定金灵活锁定，即时出票并将确认凭据发送至邮箱。',
+          text: '无缝连接您信赖的统一安全账户与支付网关。预订时全额支付，即时出票并将确认凭据发送至邮箱。',
         },
       ],
     },
@@ -455,8 +455,8 @@ export const cnDictionary: TranslationDictionary = {
           a: '是的！每张床位在入住前均已铺好崭新的酒店级100%埃及长绒棉床单、防过敏羽绒被和双枕头。柔软大浴巾可在预订时加购或到店租赁。',
         },
         {
-          q: '可以只付一部分定金锁定床位吗？',
-          a: '可以。您只需通过 PayPal、借记卡或信用卡支付20%的定金即可立即锁定所选床位。剩余房费可在抵达前或办理入住时在前台结算。',
+          q: '如何支付住宿费用？',
+          a: '预订时需通过 PayPal、借记卡或信用卡全额支付住宿费用，到店时无需再支付任何款项。',
         },
         {
           q: '宿舍内部安全有保障吗？',
@@ -479,7 +479,7 @@ export const cnDictionary: TranslationDictionary = {
   hostelBook: {
     metaTitle: '挑选床位并预订 | 伦敦青旅机舱式交互平面选座',
     metaDesc:
-      '在我们的伦敦市中心精品青旅中自主挑选指定床位或太空舱。立体交互式平面图、上下铺随心选、自选增值服务及PayPal定金安全支付。',
+      '在我们的伦敦市中心精品青旅中自主挑选指定床位或太空舱。立体交互式平面图、上下铺随心选、自选增值服务及PayPal安全支付。',
     backToOverview: '返回青旅介绍概览',
     instantConfirm: '即时确认出票',
     liveBunkMap: '实时立体机舱选床图',
@@ -533,7 +533,7 @@ export const cnDictionary: TranslationDictionary = {
       tier: '铺位',
       nightlyRate: '每晚单价',
       stayTotal: '住宿总计',
-      depositToday: '今日应付定金 (20%)',
+      depositToday: '立即支付',
       continueBtn: '继续填写住客信息',
     },
     addons: {
@@ -598,12 +598,12 @@ export const cnDictionary: TranslationDictionary = {
       basePriceLabel: '床位总房费',
       extrasLabel: '附加服务费用',
       totalCostLabel: '行程总费用',
-      depositDueTodayLabel: '今日预付定金 (20%)',
-      balanceAtCheckinLabel: '前台办理入住时结付余款',
+      depositDueTodayLabel: '立即全额支付 (100%)',
+      balanceAtCheckinLabel: '入住时无需再付款',
       depositNotice:
-        '结账期间您的床位将临时锁定保留15分钟。定金支付成功后即刻出票，剩余尾款到店结算。',
-      payWithPaypalBtn: '使用 PayPal 支付定金',
-      payOnArrivalBtn: '确认并于到店时付定金',
+        '结账期间您的床位将临时保留15分钟。全额支付成功后即刻确认，到店无需再付款。',
+      payWithPaypalBtn: '使用 PayPal 全额支付',
+      payOnArrivalBtn: '确认并于到店时付款',
       processingPayment: '正在安全连接 PayPal 国际支付网关...',
       confirmAndPayBtn: '确认并锁定床位',
       backToBedSelection: '返回平面图重新选床',
@@ -679,10 +679,10 @@ export const cnDictionary: TranslationDictionary = {
       checkOut: '退房时间',
       nights: '晚',
       total: '总计费用',
-      depositPaid: '已付定金',
-      balanceDue: '到店待付余款',
+      depositPaid: '已付款',
+      balanceDue: '到店无需付款',
       status: '订单状态',
-      statusPaid: '定金已付',
+      statusPaid: '已全额付款',
       statusConfirmed: '已确认',
       statusPending: '待处理',
       cancelBtn: '取消预订',
@@ -760,8 +760,8 @@ export const cnDictionary: TranslationDictionary = {
       description: '物品取出、隔层擦拭除油除菌并原样复位',
     },
     ironing: {
-      name: '专业衣物熨烫（单筐）',
-      description: '最多15件衬衫或衣物平整熨烫并悬挂',
+      name: '专业衣物熨烫（按小时）',
+      description: '衣物及床品平整熨烫并悬挂，可自选小时数。',
     },
     laundry: {
       name: '床品衣物洗涤烘干',

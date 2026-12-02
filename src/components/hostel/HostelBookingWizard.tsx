@@ -46,7 +46,7 @@ export function HostelBookingWizard() {
   // Catalog data
   const [rooms, setRooms] = useState<HostelRoom[]>([]);
   const [addonsList, setAddonsList] = useState<HostelAddon[]>([]);
-  const [depositPercent, setDepositPercent] = useState<number>(20);
+  const [depositPercent, setDepositPercent] = useState<number>(100);
   const [paymentsEnabled, setPaymentsEnabled] = useState<boolean>(false);
 
   // Selected Room & Bed
@@ -89,7 +89,7 @@ export function HostelBookingWizard() {
         }
         setRooms(catalogRes.rooms);
         setAddonsList(catalogRes.addons);
-        setDepositPercent(catalogRes.depositPercent || 20);
+        setDepositPercent(catalogRes.depositPercent || 100);
         setPaymentsEnabled(catalogRes.paymentsEnabled);
         if (catalogRes.rooms.length > 0) {
           const initialRoom = searchParams.get('room') || catalogRes.rooms[0].id;
@@ -142,7 +142,8 @@ export function HostelBookingWizard() {
   const bedSubtotal = selectedBed ? selectedBed.pricePerNight * nights : 0;
   const addonsTotal = selectedAddons.reduce((sum, a) => sum + (a.perNight ? a.price * nights : a.price), 0);
   const grandTotal = bedSubtotal + addonsTotal;
-  const depositAmount = Math.round(grandTotal * (depositPercent / 100) * 100) / 100;
+  const depositAmount =
+    depositPercent >= 100 ? Math.round(grandTotal * 100) / 100 : Math.round(grandTotal * (depositPercent / 100) * 100) / 100;
 
   function toggleAddon(addon: HostelAddon) {
     setSelectedAddons((prev) =>

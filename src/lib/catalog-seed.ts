@@ -17,8 +17,11 @@ export interface AddonSeed {
   id: string;
   name: string;
   description: string;
+  /** Price (and minutes) per item. */
   price: number;
   durationMin: number;
+  /** Charged per hour: the customer picks how many hours; price and durationMin are for one hour. */
+  perHour?: boolean;
 }
 
 export const SERVICE_SEED: ServiceSeed[] = [
@@ -84,6 +87,6 @@ export const ADDON_SEED: AddonSeed[] = [
   { id: 'fridge', name: 'Inside the fridge', description: 'Shelves and seals cleaned and sanitised', price: 20, durationMin: 30 },
   { id: 'windows', name: 'Inside windows', description: 'Glass, frames and sills, streak-free', price: 25, durationMin: 40 },
   { id: 'cabinets', name: 'Inside kitchen cupboards', description: 'Emptied, wiped and put back', price: 20, durationMin: 30 },
-  { id: 'ironing', name: 'Ironing (one basket)', description: 'Up to 15 items pressed and hung', price: 18, durationMin: 45 },
+  { id: 'ironing', name: 'Ironing', description: 'Clothes and linen pressed and hung. Choose how many hours.', price: 20, durationMin: 60, perHour: true },
   { id: 'eco', name: 'Eco-friendly products', description: 'Plant-based, non-toxic cleaning products', price: 8, durationMin: 0 },
 ];

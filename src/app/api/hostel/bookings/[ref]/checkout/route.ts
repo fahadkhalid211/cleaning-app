@@ -25,7 +25,8 @@ export const POST = route<Ctx>(async (req, { params }) => {
     bookingRef: booking.ref,
     serviceTitle: `Hostel Bed ${booking.bedLabel} (${booking.roomName})`,
     totalAmount: booking.total,
-    depositAmount: booking.depositAmount,
+    // Older stays may have been saved with a part deposit; they are now paid in full too.
+    depositAmount: booking.total,
     date: `${booking.checkIn} to ${booking.checkOut}`,
     origin,
   });

@@ -29,7 +29,11 @@ export interface PricingAddon {
   id: string;
   price: number;
   durationMin: number;
+  /** Hours booked of a per-hour extra; price and durationMin are multiplied by it. */
+  hours?: number;
 }
+
+export const addonQty = (a: PricingAddon) => (a.hours && a.hours > 0 ? a.hours : 1);
 
 export interface Quote {
   hours: number;
@@ -59,11 +63,11 @@ export function quote(
     rooms.extraAreas * 0.4;
 
   const baseHours = Math.max(service.minHours, roundUpToHalf(roomHours * service.timeMultiplier));
-  const addonMinutes = addons.reduce((sum, a) => sum + a.durationMin, 0);
+  const addonMinutes = addons.reduce((sum, a) => sum + a.durationMin * addonQty(a), 0);
   const hours = roundUpToHalf(baseHours + addonMinutes / 60);
 
   const labour = round2(baseHours * service.hourlyRate);
-  const addonsTotal = round2(addons.reduce((sum, a) => sum + a.price, 0));
+  const addonsTotal = round2(addons.reduce((sum, a) => sum + a.price * addonQty(a), 0));
   const subtotal = round2(labour + addonsTotal);
   const discountPercent = FREQUENCIES.find((f) => f.id === frequency)?.discountPercent ?? 0;
   const discount = round2(subtotal * (discountPercent / 100));

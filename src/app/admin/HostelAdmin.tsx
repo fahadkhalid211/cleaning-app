@@ -46,7 +46,7 @@ const STATUS: Record<HostelBookingStatus, { label: string; tone: 'brand' | 'succ
   checked_out: { label: 'Checked out', tone: 'neutral' },
   cancelled: { label: 'Cancelled', tone: 'danger' },
 };
-const PAYMENT: Record<PaymentStatus, string> = { unpaid: 'Unpaid', deposit_paid: 'Deposit paid', paid: 'Paid in full' };
+const PAYMENT: Record<PaymentStatus, string> = { unpaid: 'Not paid', deposit_paid: 'Part paid', paid: 'Paid in full' };
 
 export function HostelAdmin({ call }: { call: Call }) {
   const [view, setView] = useState<'stays' | 'rooms'>('stays');

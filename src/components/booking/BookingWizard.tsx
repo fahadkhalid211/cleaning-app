@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight, Check, Lock, PawPrint } from 'lucide-react';
 import { BRAND, formatMoney, LIMITS } from '@/lib/config';
 import { formatDateLong, formatTimeRange } from '@/lib/dates';
 import { FREQUENCIES, quote, type Frequency, type Rooms } from '@/lib/pricing';
-import { ACCESS_LABEL, type AccessMethod, type Catalog, type MeResponse, type Slot } from '@/lib/types';
+import { ACCESS_LABEL, MAX_ADDON_HOURS, type AccessMethod, type Catalog, type MeResponse, type Slot } from '@/lib/types';
 import { api, ApiError } from '@/lib/api';
 import { ServiceIcon } from '@/components/ServiceIcon';
 import { Alert, Button, Card, cx, Spinner, Stepper, TextArea, TextField } from '@/components/ui';
@@ -19,6 +19,8 @@ interface Draft {
   rooms: Rooms;
   frequency: Frequency;
   addonIds: string[];
+  /** Hours chosen for per-hour extras such as ironing. */
+  addonHours?: Record<string, number>;
   date: string | null;
   startMin: number | null;
   street: string;
@@ -141,7 +143,8 @@ export function BookingWizard() {
     if (!catalog || !draft) return [];
     return draft.addonIds
       .map((id) => catalog.addons.find((a) => a.id === id))
-      .filter((a): a is (typeof catalog.addons)[number] => Boolean(a));
+      .filter((a): a is (typeof catalog.addons)[number] => Boolean(a))
+      .map((a) => (a.perHour ? { ...a, hours: draft.addonHours?.[a.id] ?? 1 } : a));
   }, [catalog, draft]);
 
   const q = useMemo(() => {
@@ -163,6 +166,7 @@ export function BookingWizard() {
         serviceId: draft.serviceId,
         rooms: draft.rooms,
         addonIds: draft.addonIds,
+        addonHours: draft.addonHours ?? {},
         frequency: draft.frequency,
       },
     })
@@ -369,9 +373,10 @@ export function BookingWizard() {
                   {catalog.addons.map((a) => {
                     const on = draft.addonIds.includes(a.id);
                     const name = localizedAddonName(a.id, a.name);
+                    const hours = draft.addonHours?.[a.id] ?? 1;
                     return (
+                      <div key={a.id}>
                       <ChoiceCard
-                        key={a.id}
                         selected={on}
                         role="checkbox"
                         onClick={() => update({ addonIds: on ? draft.addonIds.filter((x) => x !== a.id) : [...draft.addonIds, a.id] })}
@@ -385,8 +390,26 @@ export function BookingWizard() {
                             {localizedAddonDesc(a.id, a.description)}
                           </span>
                         </span>
-                        <span className="font-semibold">+{formatMoney(a.price)}</span>
+                        <span className="font-semibold whitespace-nowrap">
+                          +{formatMoney(a.price)}
+                          {a.perHour && <span className="font-normal text-muted">{locale === 'cn' ? '/小时' : '/hr'}</span>}
+                        </span>
                       </ChoiceCard>
+                      {a.perHour && on && (
+                        <div className="px-4 pb-1">
+                          <Stepper
+                            label={locale === 'cn' ? '小时数' : 'Hours'}
+                            value={hours}
+                            min={1}
+                            max={MAX_ADDON_HOURS}
+                            onChange={(n) => update({ addonHours: { ...draft.addonHours, [a.id]: n } })}
+                          />
+                          <p className="pb-2 text-right text-sm text-muted">
+                            {hours} × {formatMoney(a.price)} = <span className="font-semibold text-ink">{formatMoney(a.price * hours)}</span>
+                          </p>
+                        </div>
+                      )}
+                      </div>
                     );
                   })}
                 </div>
@@ -537,7 +560,9 @@ export function BookingWizard() {
                     {chosenAddons.length > 0 && (
                       <span className="block text-muted">
                         {locale === 'cn' ? '附加项目：' : 'Extras: '}
-                        {chosenAddons.map((a) => localizedAddonName(a.id, a.name)).join(', ')}
+                        {chosenAddons
+                          .map((a) => localizedAddonName(a.id, a.name) + ('hours' in a && a.hours ? (locale === 'cn' ? `（${a.hours}小时）` : ` (${a.hours} h)`) : ''))
+                          .join(', ')}
                       </span>
                     )}
                   </ReviewRow>
@@ -600,7 +625,14 @@ export function BookingWizard() {
           draft={draft}
           serviceTitle={localizedServiceName(service.id, service.title)}
           q={q}
-          addons={chosenAddons.map((a) => ({ ...a, name: localizedAddonName(a.id, a.name) }))}
+          addons={chosenAddons.map((a) => {
+            const h = 'hours' in a && a.hours ? a.hours : 0;
+            return {
+              id: a.id,
+              name: localizedAddonName(a.id, a.name) + (h ? (locale === 'cn' ? `（${h}小时）` : ` (${h} h)`) : ''),
+              price: a.price * (h || 1),
+            };
+          })}
           depositPercent={depositPercent}
           paymentsEnabled={paymentsEnabled}
           locale={locale}
