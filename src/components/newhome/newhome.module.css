@@ -19,6 +19,12 @@
   overflow-x: clip;
 }
 
+/* Chinese has no Latin display font: use the system CJK face with normal spacing. */
+.cjk .display {
+  letter-spacing: -0.01em;
+  font-weight: 700;
+}
+
 .display {
   font-family: var(--nh-font-display), system-ui, sans-serif;
   letter-spacing: -0.045em;

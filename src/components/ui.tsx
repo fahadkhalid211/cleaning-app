@@ -28,13 +28,13 @@ export function ButtonLink({ variant = 'primary', size = 'md', className, ...res
 }
 
 export function Card({ className, ...rest }: ComponentProps<'div'>) {
-  return <div {...rest} className={cx('rounded-card bg-white border border-line shadow-card', className)} />;
+  return <div {...rest} className={cx('rounded-card bg-white ring-1 ring-line shadow-card', className)} />;
 }
 
 const inputClass = (invalid?: boolean) =>
   cx(
-    'w-full min-h-13 rounded-[10px] border-2 bg-white px-4 text-base text-ink placeholder:text-muted/70 transition-colors',
-    'focus:outline-none focus:border-brand-strong focus:ring-4 focus:ring-brand-soft',
+    'w-full min-h-13 rounded-2xl border-2 bg-white px-4 text-base text-ink placeholder:text-muted/70 transition-colors',
+    'focus:outline-none focus:border-ink focus:ring-4 focus:ring-brand/25',
     invalid ? 'border-danger' : 'border-line hover:border-ink/30',
   );
 
@@ -183,7 +183,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className={cx('m-auto w-[calc(100%-2rem)] rounded-2xl p-0 shadow-pop backdrop:bg-ink/50 open:animate-fade-up', wide ? 'max-w-3xl' : 'max-w-lg')}
+      className={cx('m-auto w-[calc(100%-2rem)] rounded-[28px] p-0 shadow-pop backdrop:bg-forest/50 backdrop:backdrop-blur-sm open:animate-fade-up', wide ? 'max-w-3xl' : 'max-w-lg')}
     >
       {open && (
         <div className="p-6 sm:p-7">

@@ -41,7 +41,7 @@ export async function requestPasswordReset(email: string, portal: Role, locale: 
   const html = `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#2f2f2f;max-width:520px">
 <p>${cn ? `${escapeHtml(first)}，您好：` : `Hi ${escapeHtml(first)},`}</p>
 <p>${cn ? `我们收到了重置您 ${BRAND.name} 账户密码的请求。请在1小时内点击下方按钮设置新密码。` : `We received a request to reset the password for your ${BRAND.name} account. The link below works for 1 hour.`}</p>
-<p><a href="${link}" style="display:inline-block;background:#c94a24;color:#fff;text-decoration:none;font-weight:bold;padding:12px 24px;border-radius:999px">${cn ? '设置新密码' : 'Choose a new password'}</a></p>
+<p><a href="${link}" style="display:inline-block;background:#04291b;color:#fff;text-decoration:none;font-weight:bold;padding:12px 24px;border-radius:999px">${cn ? '设置新密码' : 'Choose a new password'}</a></p>
 <p style="color:#666;font-size:14px">${cn ? '如果不是您本人操作，请忽略此邮件，您的密码不会改变。' : "If you didn't ask for this, you can ignore this email and your password won't change."}</p>
 <p style="color:#666;font-size:14px">${BRAND.name} · ${BRAND.phone}</p>
 </div>`;

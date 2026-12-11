@@ -1,20 +1,25 @@
 @import "tailwindcss";
 
-/* Palette and type follow wecasa.co.uk: Work Sans, warm coral, soft warm greys.
-   brand-strong is a deeper coral used wherever text sits on/next to the brand
-   colour, so buttons and links pass WCAG AA contrast. */
+/* Palette and type follow the new design: Bricolage Grotesque headings, Figtree body,
+   bright green on a soft mint-white, deep forest ink. brand-strong is a darker green used
+   wherever text sits on/next to the brand colour, so buttons and links pass WCAG AA. */
 @theme {
-  --color-brand: #ea663f;
-  --color-brand-strong: #c94a24;
-  --color-brand-deep: #a93d1d;
-  --color-brand-soft: #fbe0d9;
-  --color-brand-tint: #fdf1ec;
-  --color-ink: #2f2f2f;
-  --color-muted: #666360;
-  --color-line: #e6e3de;
-  --color-soft: #f5f4f2;
-  --color-sand: #f1f0ed;
-  --color-cream: #f7eddb;
+  --color-brand: #17d982;
+  --color-brand-strong: #087a48;
+  --color-brand-deep: #065c38;
+  --color-brand-soft: #c6f3dc;
+  --color-brand-tint: #ddf6ea;
+  --color-forest: #062a1c;
+  --color-ink: #04291b;
+  --color-muted: #3d6152;
+  --color-line: #d9ebe2;
+  --color-soft: #eef8f3;
+  --color-sand: #eaf5ef;
+  --color-cream: #fff6dc;
+  --color-sky: #e3edff;
+  --color-blush: #ffe6e1;
+  --color-lilac: #ece6ff;
+  --color-page: #f5fbf8;
   --color-success: #067a50;
   --color-success-soft: #e7f6f0;
   --color-danger: #c42f37;
@@ -22,13 +27,14 @@
   --color-warn: #8a6d00;
   --color-warn-soft: #fcf5cc;
 
-  --font-sans: var(--font-work-sans), "Work Sans", Arial, sans-serif;
+  --font-sans: var(--nh-font-body), "Figtree", Arial, sans-serif;
+  --font-display: var(--nh-font-display), "Bricolage Grotesque", Arial, sans-serif;
 
-  --radius-card: 20px;
-  --shadow-card: 0 1px 2px rgb(47 47 47 / 0.03), 0 8px 24px rgb(47 47 47 / 0.06);
+  --radius-card: 28px;
+  --shadow-card: 0 1px 2px rgb(4 41 27 / 0.04), 0 10px 30px rgb(4 41 27 / 0.07);
   --color-hostel: #f5c400;
   --color-hostel-soft: #fff6cc;
-  --shadow-pop: 0 12px 40px rgb(47 47 47 / 0.14);
+  --shadow-pop: 0 16px 48px rgb(4 41 27 / 0.16);
 }
 
 :root {
@@ -43,7 +49,7 @@ html {
 }
 
 body {
-  background: #ffffff;
+  background: var(--color-page);
   color: var(--color-ink);
   font-family: var(--font-sans);
   line-height: 1.55;
@@ -52,8 +58,10 @@ body {
 }
 
 h1, h2, h3, h4 {
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
   text-wrap: balance;
 }
 
@@ -69,7 +77,8 @@ p {
 }
 
 ::selection {
-  background: var(--color-brand-soft);
+  background: var(--color-brand);
+  color: var(--color-ink);
 }
 
 input[type="number"]::-webkit-inner-spin-button,
@@ -102,8 +111,17 @@ details > summary::-webkit-details-marker {
   flex-shrink: 0;
   overflow: hidden;
   border-radius: 28%;
-  background: linear-gradient(140deg, var(--color-brand) 0%, var(--color-brand-strong) 100%);
-  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.18), 0 2px 6px rgb(201 74 36 / 0.25);
+  background: var(--color-forest);
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.12), 0 2px 8px rgb(4 41 27 / 0.2);
+}
+.hd-mark-light {
+  background: var(--color-brand);
+}
+.hd-mark-light .hd-h {
+  stroke: var(--color-forest);
+}
+.hd-mark-light .hd-dot {
+  fill: var(--color-forest);
 }
 .hd-mark svg {
   display: block;
@@ -120,7 +138,7 @@ details > summary::-webkit-details-marker {
 }
 .hd-h {
   fill: none;
-  stroke: #fff;
+  stroke: var(--color-brand);
   stroke-width: 11;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -129,7 +147,7 @@ details > summary::-webkit-details-marker {
   animation: hd-draw 1.1s cubic-bezier(0.65, 0, 0.35, 1) 0.15s forwards;
 }
 .hd-dot {
-  fill: #f6e066;
+  fill: #fff;
   transform-box: fill-box;
   transform-origin: center;
   transform: scale(0);

@@ -1,11 +1,18 @@
 import type { Metadata, Viewport } from 'next';
-import { Work_Sans } from 'next/font/google';
+import { Bricolage_Grotesque, Figtree } from 'next/font/google';
 import { BRAND } from '@/lib/config';
 import { JsonLd } from '@/components/seo/JsonLd';
 import './globals.css';
 
-const workSans = Work_Sans({
-  variable: '--font-work-sans',
+// Headings and body type for the whole site (see --font-display / --font-sans in globals.css).
+const display = Bricolage_Grotesque({
+  variable: '--nh-font-display',
+  subsets: ['latin'],
+  display: 'swap',
+  weight: ['500', '600', '700'],
+});
+const body = Figtree({
+  variable: '--nh-font-body',
   subsets: ['latin'],
   display: 'swap',
   weight: ['400', '500', '600', '700'],
@@ -58,12 +65,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#ea663f',
+  themeColor: '#f5fbf8',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-GB" className={`${workSans.variable} h-full`}>
+    <html lang="en-GB" className={`${display.variable} ${body.variable} h-full`}>
       <head>
         <JsonLd />
       </head>

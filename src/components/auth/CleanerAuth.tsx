@@ -20,7 +20,7 @@ function CleanerAuthInner({ initialTab = 'login' }: CleanerAuthProps) {
   );
 
   return (
-    <div className="min-h-screen bg-cream/60">
+    <div className="min-h-screen bg-page">
       <div className="mx-auto max-w-md px-4 py-10 sm:py-16">
         <div className="flex items-center justify-between mb-8">
           <Logo tone="dark" />
@@ -112,7 +112,7 @@ function CleanerAuthInner({ initialTab = 'login' }: CleanerAuthProps) {
 
 export function CleanerAuth(props: CleanerAuthProps) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-cream/60 flex items-center justify-center p-8 text-muted">Loading...</div>}>
+    <Suspense fallback={<div className="min-h-screen bg-page flex items-center justify-center p-8 text-muted">Loading...</div>}>
       <CleanerAuthInner {...props} />
     </Suspense>
   );

@@ -6,11 +6,11 @@ export type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dark';
 export type Size = 'md' | 'lg' | 'sm';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-[linear-gradient(95deg,var(--color-brand-strong),#c2365f)] text-white hover:brightness-95 shadow-[0_6px_18px_rgb(201_74_36/0.25)]',
-  secondary: 'bg-white text-ink border-2 border-line hover:border-ink/40',
-  ghost: 'text-ink hover:bg-soft',
+  primary: 'bg-brand text-ink hover:bg-[#12c474] hover:-translate-y-0.5 shadow-[0_6px_18px_rgb(23_217_130/0.28)]',
+  secondary: 'bg-white text-ink ring-1 ring-line hover:ring-ink/30 hover:-translate-y-0.5',
+  ghost: 'text-ink hover:bg-brand-tint',
   danger: 'bg-white text-danger border-2 border-danger/30 hover:bg-danger-soft',
-  dark: 'bg-ink text-white hover:bg-black',
+  dark: 'bg-ink text-white hover:bg-black hover:-translate-y-0.5',
 };
 
 const SIZES: Record<Size, string> = {

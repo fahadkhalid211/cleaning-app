@@ -193,7 +193,7 @@ export function BunkBedMap({ room, beds, selectedBedId, onSelectBed, nights }: B
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3.5 border-b border-white/10 gap-2">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] sm:text-xs uppercase tracking-wider font-bold bg-brand text-white px-2.5 py-0.5 rounded-full">
+                <span className="text-[10px] sm:text-xs uppercase tracking-wider font-bold bg-brand text-ink px-2.5 py-0.5 rounded-full">
                   {locale === 'cn' ? `${room.floor} 层` : `Floor ${room.floor}`}
                 </span>
                 <span className="text-[10px] sm:text-xs uppercase tracking-wider font-semibold text-slate-400">

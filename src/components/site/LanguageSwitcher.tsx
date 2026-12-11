@@ -97,7 +97,7 @@ export function LanguageSwitcher({
         onClick={() => switchLocale('cn')}
         className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition ${
           locale === 'cn'
-            ? 'bg-brand text-white shadow-sm'
+            ? 'bg-ink text-white shadow-sm'
             : 'text-slate-600 hover:text-ink hover:bg-soft'
         }`}
         aria-pressed={locale === 'cn'}

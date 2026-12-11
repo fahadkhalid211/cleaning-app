@@ -8,7 +8,7 @@ import { LoginForm } from './AuthForms';
 export function StaffLogin({ portal, title, sub }: { portal: 'cleaner' | 'admin'; title: string; sub: string }) {
   const dark = portal === 'admin';
   return (
-    <div className={dark ? 'min-h-screen bg-ink' : 'min-h-screen bg-cream/60'}>
+    <div className={dark ? 'min-h-screen bg-ink' : 'min-h-screen bg-page'}>
       <div className="mx-auto max-w-md px-4 py-10 sm:py-16">
         <div className="flex items-center justify-between mb-10">
           <Logo tone={dark ? 'light' : 'dark'} />

@@ -10,17 +10,22 @@ import { servicePath } from '@/lib/service-slugs';
 import type { MeResponse } from '@/lib/types';
 import { api } from '@/lib/api';
 import { ButtonLink } from '@/components/ui';
+import { cx } from '@/components/styles';
 import { Logo } from './Logo';
 import { useI18n } from '@/lib/i18n';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 const HOME_FOR_ROLE = { customer: '/account', cleaner: '/cleaner', admin: '/admin' } as const;
 const noopSubscribe = () => () => {};
+const PILL = 'flex items-center rounded-full bg-white/90 backdrop-blur ring-1 ring-black/5 shadow-[0_4px_18px_rgb(4_41_27/0.08)] transition-shadow';
+const ROUND = 'flex size-11 items-center justify-center rounded-full bg-white ring-1 ring-black/5 shadow-[0_4px_18px_rgb(4_41_27/0.08)] hover:bg-brand-tint transition';
+const NAV_LINK = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-4 py-2 text-[0.95rem] text-muted hover:bg-brand-tint hover:text-ink transition-colors';
 
 export function SiteHeader() {
   const { t, l } = useI18n();
   const [me, setMe] = useState<MeResponse['user']>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
   useEffect(() => {
@@ -28,6 +33,13 @@ export function SiteHeader() {
       (r) => setMe(r.user),
       () => setMe(null),
     );
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   useEffect(() => {
@@ -61,28 +73,23 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-line/70">
-        {/* Main bar */}
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 h-18 flex items-center justify-between gap-3 sm:gap-4">
-          <Logo href={l('/')} />
+      <header className="sticky top-0 z-40 px-3 sm:px-6 pt-3 pb-2 pointer-events-none">
+        <div className="pointer-events-auto mx-auto max-w-7xl flex items-center justify-between gap-2 sm:gap-3">
+          <div className={cx(PILL, 'h-13 pl-1.5 pr-4')}>
+            <Logo href={l('/')} />
+          </div>
 
-          <nav aria-label="Main" className="hidden lg:flex items-center gap-1 font-medium">
+          <nav aria-label="Main" className={cx(PILL, 'hidden lg:flex items-center gap-0.5 p-1.5 font-medium', scrolled && 'shadow-[0_8px_30px_rgb(4_41_27/0.12)]')}>
             <div className="relative group">
-              <button
-                className="inline-flex items-center gap-1 rounded-full px-4 py-2 hover:bg-soft"
-                aria-haspopup="true"
-              >
+              <button className={NAV_LINK} aria-haspopup="true">
                 {t.common.services}{' '}
-                <ChevronDown
-                  className="size-4 transition-transform group-hover:rotate-180 group-focus-within:rotate-180"
-                  aria-hidden
-                />
+                <ChevronDown className="size-4 transition-transform group-hover:rotate-180 group-focus-within:rotate-180" aria-hidden />
               </button>
-              <div className="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition absolute left-0 top-full pt-2">
-                <ul className="w-72 rounded-card bg-white border border-line shadow-pop p-2">
+              <div className="invisible opacity-0 translate-y-1 group-hover:visible group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:visible group-focus-within:opacity-100 group-focus-within:translate-y-0 transition absolute left-0 top-full pt-3">
+                <ul className="w-80 rounded-[24px] bg-white ring-1 ring-black/5 shadow-pop p-2">
                   {localizedServices.map((s) => (
                     <li key={s.id}>
-                      <Link href={l(servicePath(s.id))} className="block rounded-lg px-4 py-3 hover:bg-soft">
+                      <Link href={l(servicePath(s.id))} className="block rounded-2xl px-4 py-3 hover:bg-brand-tint">
                         <span className="block font-semibold">{s.title}</span>
                         <span className="block text-[0.9rem] text-muted">{s.short}</span>
                       </Link>
@@ -91,44 +98,40 @@ export function SiteHeader() {
                 </ul>
               </div>
             </div>
-            <Link href={l('/#how-it-works')} className="rounded-full px-4 py-2 hover:bg-soft">
+            <Link href={l('/#how-it-works')} className={NAV_LINK}>
               {t.common.howItWorks}
             </Link>
-            <Link href={l('/#prices')} className="rounded-full px-4 py-2 hover:bg-soft">
+            <Link href={l('/#prices')} className={NAV_LINK}>
               {t.common.prices}
             </Link>
-            <Link href={l('/#faq')} className="rounded-full px-4 py-2 hover:bg-soft">
+            <Link href={l('/#faq')} className={NAV_LINK}>
               {t.common.help}
             </Link>
           </nav>
 
-          {/* Top Right Action & Language Switcher Area */}
-          <div className="flex items-center gap-2 sm:gap-2.5">
-            {/* Prominent Flag Switcher on Top Right */}
-            <LanguageSwitcher className="mr-0.5 sm:mr-1" />
+          <div className="flex items-center gap-2">
+            <div className="hidden sm:block">
+              <LanguageSwitcher className="h-11 px-1 !border-0 ring-1 ring-black/5 shadow-[0_4px_18px_rgb(4_41_27/0.08)]" />
+            </div>
 
-            <Link
-              href={accountHref}
-              className="hidden sm:inline-flex items-center gap-2 rounded-full px-3.5 py-2.5 font-semibold text-sm hover:bg-soft"
-            >
+            <Link href={accountHref} className={cx(PILL, 'hidden sm:inline-flex h-11 items-center gap-2 whitespace-nowrap px-4 font-semibold text-sm hover:bg-brand-tint')}>
               <User className="size-4" aria-hidden /> {accountLabel}
             </Link>
 
-            <div className="hidden sm:block">
-              <ButtonLink href={l('/book')}>{t.common.bookAClean}</ButtonLink>
-            </div>
-
-            <a
-              href={BRAND.phoneHref}
-              className="hidden min-[400px]:flex sm:hidden size-10 items-center justify-center rounded-full border border-line"
-              aria-label={`${t.common.callUs} ${BRAND.phone}`}
+            <Link
+              href={l('/book')}
+              className="hidden sm:inline-flex h-11 items-center whitespace-nowrap rounded-full bg-ink px-5 font-semibold text-white hover:bg-black hover:-translate-y-0.5 transition"
             >
+              {t.common.bookAClean}
+            </Link>
+
+            <a href={BRAND.phoneHref} className={cx(ROUND, 'sm:hidden')} aria-label={`${t.common.callUs} ${BRAND.phone}`}>
               <Phone className="size-4" aria-hidden />
             </a>
 
             <button
               type="button"
-              className="lg:hidden flex size-10 items-center justify-center rounded-full border border-line hover:bg-soft transition"
+              className={cx(ROUND, 'lg:hidden')}
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-label={menuOpen ? t.common.closeMenu : t.common.menu}
               aria-expanded={menuOpen}
@@ -144,12 +147,12 @@ export function SiteHeader() {
         menuOpen &&
         createPortal(
           <div
-            className="lg:hidden fixed inset-0 z-[100] bg-white overflow-y-auto flex flex-col min-h-screen w-full"
+            className="lg:hidden fixed inset-0 z-[100] bg-page overflow-y-auto flex flex-col min-h-screen w-full"
             role="dialog"
             aria-modal="true"
             aria-label={t.common.menu}
           >
-            <div className="px-4 h-18 shrink-0 flex items-center justify-between border-b border-line bg-white sticky top-0 z-10">
+            <div className="px-4 h-18 shrink-0 flex items-center justify-between bg-page sticky top-0 z-10">
               <div onClick={() => setMenuOpen(false)}>
                 <Logo href={l('/')} />
               </div>
@@ -175,7 +178,7 @@ export function SiteHeader() {
               }}
             >
               {/* Language selection banner in mobile menu */}
-              <div className="rounded-2xl bg-soft p-3 flex items-center justify-between">
+              <div className="rounded-[24px] bg-white ring-1 ring-line p-3 flex items-center justify-between">
                 <span className="text-xs font-semibold text-muted uppercase tracking-wider">Language / 语言</span>
                 <LanguageSwitcher variant="full" />
               </div>
@@ -227,10 +230,10 @@ export function SiteHeader() {
                 </li>
               </ul>
 
-              <a href={BRAND.phoneHref} className="flex items-center gap-3 rounded-card bg-soft p-4">
-                <Phone className="size-6 text-brand-strong" aria-hidden />
+              <a href={BRAND.phoneHref} className="flex items-center gap-3 rounded-card bg-forest text-white p-5">
+                <Phone className="size-6 text-brand" aria-hidden />
                 <span>
-                  <span className="block text-muted text-sm">{t.common.preferToTalk}</span>
+                  <span className="block text-white/70 text-sm">{t.common.preferToTalk}</span>
                   <span className="block text-lg font-semibold">{BRAND.phone}</span>
                 </span>
               </a>

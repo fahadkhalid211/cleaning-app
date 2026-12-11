@@ -18,24 +18,26 @@ export function SiteFooter() {
   });
 
   return (
-    <footer className="bg-ink text-white/80 mt-auto">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-14 grid gap-10 md:grid-cols-2 lg:grid-cols-5">
-        <div className="lg:col-span-2 space-y-5">
+    <footer className="bg-forest text-white/75 mt-auto">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-16 pb-14 grid gap-10 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
+        <div className="space-y-5">
           <Logo href={l('/')} tone="light" />
-          <p className="max-w-sm text-sm sm:text-base leading-relaxed text-white/70">
-            {t.common.footerDesc}
-          </p>
-          <div className="space-y-2">
-            <a href={BRAND.phoneHref} className="flex items-center gap-2 font-semibold text-white hover:underline">
+          <p className="max-w-sm leading-relaxed text-white/65">{t.common.footerDesc}</p>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={BRAND.phoneHref}
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-brand px-5 font-semibold text-ink hover:-translate-y-0.5 transition-transform"
+            >
               <Phone className="size-4" aria-hidden /> {BRAND.phone}
             </a>
-            <a href={`mailto:${BRAND.email}`} className="flex items-center gap-2 text-sm hover:text-white">
+            <a
+              href={`mailto:${BRAND.email}`}
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-white/10 px-5 font-medium text-white hover:bg-white/15 transition-colors"
+            >
               <Mail className="size-4" aria-hidden /> {BRAND.email}
             </a>
           </div>
-          <div className="pt-2">
-            <LanguageSwitcher />
-          </div>
+          <LanguageSwitcher />
         </div>
 
         <FooterCol title={t.common.services}>
@@ -61,7 +63,7 @@ export function SiteFooter() {
       </div>
 
       <div className="border-t border-white/10">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6 text-[0.85rem] text-white/60 flex flex-col sm:flex-row gap-2 justify-between">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6 text-[0.85rem] text-white/45 flex flex-col sm:flex-row gap-2 justify-between">
           <p>© {BRAND.name}. {t.common.copyright}</p>
           <p>{t.common.vatNotice}</p>
         </div>
@@ -73,8 +75,8 @@ export function SiteFooter() {
 function FooterCol({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h2 className="text-white font-semibold mb-4 text-sm uppercase tracking-wider">{title}</h2>
-      <ul className="space-y-2.5 text-sm">{children}</ul>
+      <h2 className="mb-4 font-sans text-sm font-semibold uppercase tracking-[0.14em] text-brand">{title}</h2>
+      <ul className="space-y-2.5">{children}</ul>
     </div>
   );
 }
@@ -82,7 +84,7 @@ function FooterCol({ title, children }: { title: string; children: React.ReactNo
 function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <li>
-      <Link href={href} className="hover:text-white hover:underline underline-offset-4 transition">
+      <Link href={href} className="hover:text-white transition-colors">
         {children}
       </Link>
     </li>

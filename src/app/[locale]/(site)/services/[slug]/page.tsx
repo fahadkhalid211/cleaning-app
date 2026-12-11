@@ -181,7 +181,7 @@ async function ServicePageBody({ locale, id }: { locale: Locale; id: ServiceId }
               const Icon = loveIcons[i % loveIcons.length];
               return (
                 <li key={l.title} className="rounded-card border border-line p-8">
-                  <span className="flex size-12 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,var(--color-brand),#c2365f)] text-white">
+                  <span className="flex size-12 items-center justify-center rounded-2xl bg-forest text-brand">
                     <Icon className="size-6" aria-hidden />
                   </span>
                   <h3 className="mt-5 text-2xl font-bold">{l.title}</h3>
@@ -318,7 +318,7 @@ async function ServicePageBody({ locale, id }: { locale: Locale; id: ServiceId }
 
       {/* Closing CTA */}
       <section className="px-4 sm:px-6 pb-24">
-        <div className="mx-auto max-w-5xl rounded-[2rem] bg-[linear-gradient(120deg,var(--color-brand-strong),#c2365f)] px-6 py-14 sm:px-14 text-center text-white">
+        <div className="mx-auto max-w-5xl rounded-[2rem] bg-forest px-6 py-14 sm:px-14 text-center text-white">
           <h2 className="text-4xl sm:text-5xl font-bold">{ui.ctaTitle}</h2>
           <p className="mt-3 text-lg text-white/90">{ui.ctaSub}</p>
           <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
