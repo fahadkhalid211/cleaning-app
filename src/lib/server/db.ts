@@ -108,6 +108,27 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_cleaner_start ON bookings(cleaner_id, date,
 CREATE UNIQUE INDEX IF NOT EXISTS ux_customer_start ON bookings(customer_id, date, start_min) WHERE status <> 'cancelled';
 CREATE UNIQUE INDEX IF NOT EXISTS ux_request_key ON bookings(customer_id, request_key) WHERE request_key IS NOT NULL;
 
+-- Cleaner working hours. A cleaner with no rows works full business hours. Once set, all 7 weekdays
+-- are stored; a day off has start_min = end_min (a zero-length window).
+CREATE TABLE IF NOT EXISTS cleaner_hours (
+  cleaner_id INTEGER NOT NULL REFERENCES users(id),
+  weekday    INTEGER NOT NULL CHECK (weekday BETWEEN 0 AND 6),
+  start_min  INTEGER NOT NULL,
+  end_min    INTEGER NOT NULL,
+  PRIMARY KEY (cleaner_id, weekday)
+);
+
+-- Days a cleaner is off (holiday, sick, appointments). Inclusive date range.
+CREATE TABLE IF NOT EXISTS cleaner_time_off (
+  id         INTEGER PRIMARY KEY,
+  cleaner_id INTEGER NOT NULL REFERENCES users(id),
+  start_date TEXT NOT NULL,
+  end_date   TEXT NOT NULL,
+  note       TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS ix_time_off_cleaner ON cleaner_time_off(cleaner_id, end_date);
+
 -- Referrals: one row per referred customer (friend). Pending until the friend's first clean is completed.
 CREATE TABLE IF NOT EXISTS referrals (
   id           INTEGER PRIMARY KEY,

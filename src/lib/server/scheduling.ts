@@ -7,7 +7,9 @@ import { HttpError } from './http';
 
 // How double booking is prevented:
 //  1. A cleaner is "busy" from a job's start until its end plus a travel buffer.
-//  2. A new job only goes to a cleaner with no overlapping busy period.
+//  2. A new job only goes to a cleaner who is working that day (their weekly hours,
+//     not on time off), whose hours cover the whole job, and who has no overlapping
+//     busy period.
 //  3. The check and the insert run inside one BEGIN IMMEDIATE transaction
 //     (see db.ts), so two customers clicking at the same moment are handled
 //     strictly one after the other; the second one sees the first's booking.
@@ -44,6 +46,51 @@ function activeCleanerIds(db: DatabaseSync): number[] {
   return (db.prepare("SELECT id FROM users WHERE role = 'cleaner' AND active = 1 ORDER BY id").all() as { id: number }[]).map((r) => r.id);
 }
 
+/** The hours a cleaner works on one date, or null if they're off. */
+export type WorkWindow = { start: number; end: number } | null;
+
+/**
+ * Each cleaner's working window for a date. No saved hours = full business hours on
+ * business days. Saved hours are clamped to business hours. Time off wins over everything.
+ */
+export function workWindows(db: DatabaseSync, date: string, cleanerIds: number[]): Map<number, WorkWindow> {
+  const weekday = dayOfWeek(date);
+  const businessDay = SCHEDULE.workingDays.includes(weekday);
+  const custom = new Set(
+    (db.prepare('SELECT DISTINCT cleaner_id AS id FROM cleaner_hours').all() as { id: number }[]).map((r) => r.id),
+  );
+  const hours = new Map(
+    (
+      db.prepare('SELECT cleaner_id AS id, start_min AS s, end_min AS e FROM cleaner_hours WHERE weekday = ?').all(weekday) as {
+        id: number;
+        s: number;
+        e: number;
+      }[]
+    ).map((r) => [r.id, r]),
+  );
+  const off = new Set(
+    (db.prepare('SELECT cleaner_id AS id FROM cleaner_time_off WHERE start_date <= ? AND end_date >= ?').all(date, date) as { id: number }[]).map(
+      (r) => r.id,
+    ),
+  );
+  const out = new Map<number, WorkWindow>();
+  for (const id of cleanerIds) {
+    if (!businessDay || off.has(id)) {
+      out.set(id, null);
+      continue;
+    }
+    if (!custom.has(id)) {
+      out.set(id, { start: SCHEDULE.dayStartMin, end: SCHEDULE.dayEndMin });
+      continue;
+    }
+    const h = hours.get(id);
+    const start = Math.max(h?.s ?? 0, SCHEDULE.dayStartMin);
+    const end = Math.min(h?.e ?? 0, SCHEDULE.dayEndMin);
+    out.set(id, h && end > start ? { start, end } : null);
+  }
+  return out;
+}
+
 function busyOn(db: DatabaseSync, date: string, excludeBookingId?: number): Busy[] {
   const rows = db
     .prepare(
@@ -58,17 +105,22 @@ function busyOn(db: DatabaseSync, date: string, excludeBookingId?: number): Busy
 const overlaps = (aStart: number, aEnd: number, bStart: number, bEnd: number) =>
   aStart < bEnd + SCHEDULE.bufferMin && bStart < aEnd + SCHEDULE.bufferMin;
 
-function freeCleaners(cleaners: number[], busy: Busy[], start: number, duration: number): number[] {
+function freeCleaners(cleaners: number[], busy: Busy[], windows: Map<number, WorkWindow>, start: number, duration: number): number[] {
   const end = start + duration;
-  return cleaners.filter((id) => !busy.some((b) => b.cleanerId === id && overlaps(start, end, b.start, b.end)));
+  return cleaners.filter((id) => {
+    const w = windows.get(id);
+    if (!w || start < w.start || end > w.end) return false;
+    return !busy.some((b) => b.cleanerId === id && overlaps(start, end, b.start, b.end));
+  });
 }
 
 export function availability(db: DatabaseSync, date: string, durationMin: number, excludeBookingId?: number): Slot[] {
   const cleaners = activeCleanerIds(db);
   const busy = busyOn(db, date, excludeBookingId);
+  const windows = workWindows(db, date, cleaners);
   return candidateStarts(durationMin).map((startMin) => ({
     startMin,
-    available: freeCleaners(cleaners, busy, startMin, durationMin).length > 0,
+    available: freeCleaners(cleaners, busy, windows, startMin, durationMin).length > 0,
   }));
 }
 
@@ -81,11 +133,12 @@ export function pickCleaner(
   date: string,
   startMin: number,
   durationMin: number,
-  opts: { excludeBookingId?: number; prefer?: number } = {},
+  opts: { excludeBookingId?: number; prefer?: number; avoid?: number } = {},
 ): number | null {
   if (!candidateStarts(durationMin).includes(startMin)) return null;
   const busy = busyOn(db, date, opts.excludeBookingId);
-  const free = freeCleaners(activeCleanerIds(db), busy, startMin, durationMin);
+  const cleaners = activeCleanerIds(db).filter((id) => id !== opts.avoid);
+  const free = freeCleaners(cleaners, busy, workWindows(db, date, cleaners), startMin, durationMin);
   if (free.length === 0) return null;
   if (opts.prefer && free.includes(opts.prefer)) return opts.prefer;
   // Spread work fairly: the cleaner with the fewest minutes booked that day.
@@ -93,8 +146,16 @@ export function pickCleaner(
   return free.sort((a, b) => load(a) - load(b) || a - b)[0];
 }
 
-/** For admin re-assignment: is this specific cleaner free for this booking's time? */
+/** For admin re-assignment: is this specific cleaner working and free for this booking's time? */
 export function isCleanerFree(db: DatabaseSync, cleanerId: number, date: string, startMin: number, durationMin: number, excludeBookingId: number) {
   const busy = busyOn(db, date, excludeBookingId);
-  return freeCleaners([cleanerId], busy, startMin, durationMin).length === 1;
+  return freeCleaners([cleanerId], busy, workWindows(db, date, [cleanerId]), startMin, durationMin).length === 1;
+}
+
+/** Why a cleaner can't take a job: used for clearer admin errors. */
+export function cleanerOffReason(db: DatabaseSync, cleanerId: number, date: string, startMin: number, durationMin: number): string | null {
+  const w = workWindows(db, date, [cleanerId]).get(cleanerId);
+  if (!w) return 'That cleaner is not working that day.';
+  if (startMin < w.start || startMin + durationMin > w.end) return 'That job falls outside the cleaner\'s working hours.';
+  return null;
 }

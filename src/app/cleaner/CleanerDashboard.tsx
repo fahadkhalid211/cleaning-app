@@ -9,6 +9,7 @@ import { ACCESS_LABEL, type BookingStatus, type BookingView, type MeResponse } f
 import { DateBlock, StatusBadge } from '@/components/BookingBits';
 import { PortalShell } from '@/components/portal/PortalShell';
 import { StaffStays } from '@/components/hostel/StaffStays';
+import { MyAvailabilityCard } from '@/components/portal/AvailabilityEditor';
 import { Alert, Button, Card, Spinner } from '@/components/ui';
 
 const NEXT_ACTION: Partial<Record<BookingStatus, { to: BookingStatus; label: string; icon: typeof Car }>> = {
@@ -187,6 +188,10 @@ export function CleanerDashboard() {
               ))}
             </Card>
           )}
+        </section>
+
+        <section className="mt-12">
+          <MyAvailabilityCard />
         </section>
 
         <StaffStays justBooked={params.get('booked')} payment={params.get('payment')} />

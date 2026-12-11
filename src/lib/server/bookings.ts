@@ -7,7 +7,7 @@ import { FREQUENCIES, quote, type Frequency, type Rooms } from '@/lib/pricing';
 import { ADDON_UNITS, addonLabel, isCounted, type AccessMethod, type BookingStatus, type BookingView, type Catalog } from '@/lib/types';
 import { audit, isUniqueViolation, transaction } from './db';
 import { HttpError } from './http';
-import { assertBookableDate, candidateStarts, isCleanerFree, pickCleaner } from './scheduling';
+import { assertBookableDate, candidateStarts, cleanerOffReason, isCleanerFree, pickCleaner } from './scheduling';
 import * as v from './validate';
 import { commitDeductions, planDeductions, releaseOnCancel, rewardOnComplete, type IneligibleReason } from './referrals';
 
@@ -412,7 +412,8 @@ export function updateByAdmin(adminId: number, ref: unknown, body: Record<string
         const cleaner = db.prepare("SELECT id FROM users WHERE id = ? AND role = 'cleaner' AND active = 1").get(cleanerId);
         if (!cleaner) throw new HttpError(400, 'That cleaner is not available.', 'cleanerId');
         if (row.status !== 'cancelled' && !isCleanerFree(db, cleanerId, row.date, row.start_min, row.duration_min, row.id)) {
-          throw new HttpError(409, 'That cleaner already has a job at this time.', 'cleanerId');
+          const off = cleanerOffReason(db, cleanerId, row.date, row.start_min, row.duration_min);
+          throw new HttpError(409, off ?? 'That cleaner already has a job at this time.', 'cleanerId');
         }
         db.prepare("UPDATE bookings SET cleaner_id = ?, updated_at = datetime('now') WHERE id = ?").run(cleanerId, row.id);
         currentCleaner = cleanerId;
@@ -424,7 +425,7 @@ export function updateByAdmin(adminId: number, ref: unknown, body: Record<string
         if (row.status === 'cancelled' && status !== 'cancelled') {
           // Re-activating takes the slot back, so it must still be free.
           if (!isCleanerFree(db, currentCleaner, row.date, row.start_min, row.duration_min, row.id)) {
-            throw new HttpError(409, 'Cannot restore: the cleaner is now booked at that time. Assign another cleaner first.');
+            throw new HttpError(409, 'Cannot restore: the cleaner is now booked or off at that time. Assign another cleaner first.');
           }
         }
         db.prepare("UPDATE bookings SET status = ?, updated_at = datetime('now') WHERE id = ?").run(status, row.id);

@@ -191,3 +191,20 @@ export interface HostelBookingView {
   createdAt: string;
 }
 
+
+/** A cleaner's weekly hours and upcoming days off (minutes after midnight, weekday 0 = Sunday). */
+export interface CleanerAvailability {
+  /** False until hours are saved: the cleaner works full business hours. */
+  custom: boolean;
+  days: { weekday: number; working: boolean; start: number; end: number }[];
+  timeOff: { id: number; startDate: string; endDate: string; note: string }[];
+  business: { dayStartMin: number; dayEndMin: number; workingDays: number[]; stepMin: number };
+}
+
+export interface AvailabilitySaveResult {
+  availability: CleanerAvailability;
+  /** Upcoming jobs given to another cleaner because they no longer fit. */
+  moved: { ref: string; date: string; startMin: number; to: string }[];
+  /** Jobs that don't fit but no one else is free for: the admin needs to sort these out. */
+  unassigned: { ref: string; date: string; startMin: number }[];
+}

@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { BedDouble, CalendarDays, ClipboardList, Gift, LayoutDashboard, PoundSterling, Search, UserPlus, Users } from 'lucide-react';
+import { BedDouble, CalendarClock, CalendarDays, ClipboardList, Gift, LayoutDashboard, PoundSterling, Search, UserPlus, Users } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { formatMoney } from '@/lib/config';
 import { addDays, formatDateLong, formatTimeRange, nowInBusinessTz } from '@/lib/dates';
@@ -10,6 +10,7 @@ import { STATUS_LABEL, type BookingStatus, type BookingView, type Catalog, type 
 import { StatusBadge } from '@/components/BookingBits';
 import { PortalShell } from '@/components/portal/PortalShell';
 import { Alert, Button, Card, cx, Modal, Spinner, TextField } from '@/components/ui';
+import { AvailabilityEditor } from '@/components/portal/AvailabilityEditor';
 import { HostelAdmin } from './HostelAdmin';
 
 type Tab = 'overview' | 'bookings' | 'hostel' | 'cleaners' | 'prices' | 'customers' | 'referrals';
@@ -515,6 +516,7 @@ function Cleaners({ call }: { call: Call }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [resetFor, setResetFor] = useState<CleanerRow | null>(null);
+  const [hoursFor, setHoursFor] = useState<CleanerRow | null>(null);
 
   const load = useCallback(() => {
     call<{ cleaners: CleanerRow[] }>('/api/admin/cleaners').then((r) => setRows(r.cleaners), (e: ApiError) => setError(e.message));
@@ -563,6 +565,9 @@ function Cleaners({ call }: { call: Call }) {
                 {c.upcoming} upcoming · {c.completed} done
               </p>
               <div className="flex gap-2">
+                <Button size="sm" variant="secondary" onClick={() => setHoursFor(c)}>
+                  <CalendarClock className="size-4" aria-hidden /> Availability
+                </Button>
                 <Button size="sm" variant="secondary" onClick={() => setResetFor(c)}>
                   Reset password
                 </Button>
@@ -585,6 +590,17 @@ function Cleaners({ call }: { call: Call }) {
           load();
         }}
       />
+      <Modal open={!!hoursFor} onClose={() => setHoursFor(null)} title={hoursFor ? `${hoursFor.name}: availability` : 'Availability'} wide>
+        {hoursFor && (
+          <AvailabilityEditor
+            key={hoursFor.id}
+            endpoint={`/api/admin/cleaners/${hoursFor.id}/availability`}
+            request={call}
+            who={hoursFor.name.split(' ')[0]}
+            onSaved={load}
+          />
+        )}
+      </Modal>
       <ResetPassword
         key={`reset-${resetFor?.id}`}
         cleaner={resetFor}
