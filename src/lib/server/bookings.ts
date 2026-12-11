@@ -4,11 +4,12 @@ import type { DatabaseSync } from 'node:sqlite';
 import { LIMITS, SCHEDULE } from '@/lib/config';
 import { daysBetween, nowInBusinessTz } from '@/lib/dates';
 import { FREQUENCIES, quote, type Frequency, type Rooms } from '@/lib/pricing';
-import { MAX_ADDON_HOURS, type AccessMethod, type BookingStatus, type BookingView, type Catalog } from '@/lib/types';
+import { ADDON_UNITS, addonLabel, isCounted, type AccessMethod, type BookingStatus, type BookingView, type Catalog } from '@/lib/types';
 import { audit, isUniqueViolation, transaction } from './db';
 import { HttpError } from './http';
 import { assertBookableDate, candidateStarts, isCleanerFree, pickCleaner } from './scheduling';
 import * as v from './validate';
+import { commitDeductions, planDeductions, releaseOnCancel, rewardOnComplete, type IneligibleReason } from './referrals';
 
 const ACCESS_METHODS: readonly AccessMethod[] = ['home', 'key_safe', 'concierge', 'other'];
 const FREQUENCY_IDS = FREQUENCIES.map((f) => f.id);
@@ -18,7 +19,7 @@ export interface BookingDraft {
   serviceTitle: string;
   frequency: Frequency;
   rooms: Rooms;
-  addons: { id: string; name: string; price: number; hours?: number }[];
+  addons: { id: string; name: string; price: number; qty?: number }[];
   date: string;
   startMin: number;
   durationMin: number;
@@ -50,10 +51,14 @@ export function parseJob(body: Record<string, unknown>, catalog: Catalog) {
 
   const requested = Array.isArray(body.addonIds) ? body.addonIds : [];
   if (requested.length > catalog.addons.length) throw new HttpError(400, 'Invalid extras.', 'addonIds');
-  const hoursIn = (body.addonHours ?? {}) as Record<string, unknown>;
+  const qtyIn = (body.addonQty ?? {}) as Record<string, unknown>;
   const addons = catalog.addons
     .filter((a) => requested.includes(a.id))
-    .map((a) => (a.perHour ? { ...a, hours: v.int(hoursIn[a.id] ?? 1, 'addonIds', `Hours of ${a.name}`, 1, MAX_ADDON_HOURS) } : a));
+    .map((a) =>
+      isCounted(a.unit)
+        ? { ...a, qty: v.int(qtyIn[a.id] ?? 1, 'addonIds', `${ADDON_UNITS[a.unit].en.count} for ${a.name}`, 1, ADDON_UNITS[a.unit].max) }
+        : a,
+    );
   if (addons.length !== new Set(requested).size) throw new HttpError(400, 'One of the extras is no longer available. Please review your extras.', 'addonIds');
 
   const frequency = v.oneOf(body.frequency, FREQUENCY_IDS, 'frequency', 'how often');
@@ -73,8 +78,8 @@ export function parseDraft(body: Record<string, unknown>, catalog: Catalog): Boo
     frequency: job.frequency,
     rooms: job.rooms,
     addons: job.addons.map((a) =>
-      'hours' in a && a.hours
-        ? { id: a.id, name: `${a.name} (${a.hours} ${a.hours === 1 ? 'hour' : 'hours'})`, price: Math.round(a.price * a.hours * 100) / 100, hours: a.hours }
+      'qty' in a && a.qty
+        ? { id: a.id, name: addonLabel(a.name, a.unit, a.qty), price: Math.round(a.price * a.qty * 100) / 100, qty: a.qty }
         : { id: a.id, name: a.name, price: a.price },
     ),
     date: body.date,
@@ -114,14 +119,41 @@ function customerHasClash(db: DatabaseSync, customerId: number, date: string, st
 
 const SLOT_TAKEN = 'Sorry, that time was just booked by someone else. Please pick another time.';
 
-export function createBooking(customerId: number, d: BookingDraft, requestKey: string | null, depositAmount = 0): string {
+export interface CreatedBooking {
+  ref: string;
+  /** What the customer pays, after the referral discount and account credit. */
+  total: number;
+  depositAmount: number;
+  referralDiscount: number;
+  creditUsed: number;
+  referralNote: IneligibleReason | null;
+}
+
+export function createBooking(
+  customerId: number,
+  d: BookingDraft,
+  requestKey: string | null,
+  opts: { referralCode?: unknown; depositFor: (total: number) => number },
+): CreatedBooking {
   try {
     return transaction((db) => {
       if (requestKey) {
-        const existing = db.prepare('SELECT ref FROM bookings WHERE customer_id = ? AND request_key = ?').get(customerId, requestKey) as
-          | { ref: string }
+        const existing = db
+          .prepare('SELECT ref, total, deposit_amount, referral_discount, credit_used FROM bookings WHERE customer_id = ? AND request_key = ?')
+          .get(customerId, requestKey) as
+          | { ref: string; total: number; deposit_amount: number; referral_discount: number; credit_used: number }
           | undefined;
-        if (existing) return existing.ref; // Double-click / retry: return the booking we already made.
+        // Double-click / retry: return the booking we already made.
+        if (existing) {
+          return {
+            ref: existing.ref,
+            total: existing.total,
+            depositAmount: existing.deposit_amount,
+            referralDiscount: existing.referral_discount,
+            creditUsed: existing.credit_used,
+            referralNote: null,
+          };
+        }
       }
       if (customerHasClash(db, customerId, d.date, d.startMin, d.durationMin)) {
         throw new HttpError(409, 'You already have a cleaning booked at that time. Please choose a different time.', 'startMin');
@@ -129,21 +161,32 @@ export function createBooking(customerId: number, d: BookingDraft, requestKey: s
       const cleanerId = pickCleaner(db, d.date, d.startMin, d.durationMin);
       if (!cleanerId) throw new HttpError(409, SLOT_TAKEN, 'startMin');
 
+      const plan = planDeductions(db, customerId, d, opts.referralCode);
+      const total = Math.max(0, Math.round((d.total - plan.referralDiscount - plan.creditUsed) * 100) / 100);
+      const depositAmount = total > 0 ? opts.depositFor(total) : 0;
+
       for (let attempt = 0; ; attempt++) {
         const ref = newRef();
         try {
           db.prepare(
             `INSERT INTO bookings (ref, customer_id, cleaner_id, service_id, service_title, frequency, rooms_json, addons_json,
                date, start_min, duration_min, status, street, city, postcode, access_method, access_notes, has_pets, notes,
-               subtotal, discount, total, deposit_amount, payment_status, request_key)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unpaid', ?)`,
+               subtotal, discount, total, deposit_amount, payment_status, request_key, referral_discount, credit_used)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           ).run(
             ref, customerId, cleanerId, d.serviceId, d.serviceTitle, d.frequency, JSON.stringify(d.rooms), JSON.stringify(d.addons),
             d.date, d.startMin, d.durationMin, d.street, d.city, d.postcode, d.accessMethod, d.accessNotes, d.hasPets ? 1 : 0, d.notes,
-            d.subtotal, d.discount, d.total, depositAmount, requestKey,
+            d.subtotal, d.discount, total, depositAmount, total > 0 ? 'unpaid' : 'paid', requestKey, plan.referralDiscount, plan.creditUsed,
           );
-          audit(customerId, 'booking.create', `${ref} ${d.date} ${d.startMin} cleaner=${cleanerId} total=${d.total} deposit=${depositAmount}`);
-          return ref;
+          commitDeductions(db, customerId, ref, plan);
+          audit(
+            customerId,
+            'booking.create',
+            `${ref} ${d.date} ${d.startMin} cleaner=${cleanerId} total=${total} deposit=${depositAmount}` +
+              (plan.referralDiscount ? ` referral=-${plan.referralDiscount}` : '') +
+              (plan.creditUsed ? ` credit=-${plan.creditUsed}` : ''),
+          );
+          return { ref, total, depositAmount, referralDiscount: plan.referralDiscount, creditUsed: plan.creditUsed, referralNote: plan.referralNote };
         } catch (err) {
           // Only a reference-number collision is worth retrying; anything else is a real conflict.
           if (isUniqueViolation(err) && /bookings\.ref/.test((err as Error).message) && attempt < 5) continue;
@@ -186,6 +229,8 @@ interface BookingRow {
   deposit_amount?: number;
   payment_status?: string;
   paypal_order_id?: string | null;
+  referral_discount?: number;
+  credit_used?: number;
   created_at: string;
   cleaner_name: string;
   cleaner_phone: string;
@@ -234,6 +279,8 @@ function toView(r: BookingRow, audience: Audience): BookingView {
     subtotal: r.subtotal,
     discount: r.discount,
     total: r.total,
+    referralDiscount: r.referral_discount ?? 0,
+    creditUsed: r.credit_used ?? 0,
     depositAmount: r.deposit_amount ?? 0,
     paymentStatus: (r.payment_status as BookingView['paymentStatus']) ?? 'unpaid',
     paypalOrderId: r.paypal_order_id ?? null,
@@ -300,6 +347,7 @@ export function cancelByCustomer(customerId: number, ref: unknown) {
       throw new HttpError(409, `This booking can no longer be cancelled online (less than ${SCHEDULE.changeCutoffHours} hours to go). Please call us.`);
     }
     db.prepare("UPDATE bookings SET status = 'cancelled', updated_at = datetime('now') WHERE id = ?").run(row.id);
+    releaseOnCancel(db, row);
     audit(customerId, 'booking.cancel', row.ref);
   });
 }
@@ -345,6 +393,7 @@ export function advanceByCleaner(cleanerId: number, ref: unknown, to: unknown) {
     if (!next || next !== to) throw new HttpError(409, 'This job has already been updated. Refresh the page.');
     if (row.date !== nowInBusinessTz().date) throw new HttpError(409, 'You can only update jobs on the day of the clean.');
     db.prepare("UPDATE bookings SET status = ?, updated_at = datetime('now') WHERE id = ?").run(next, row.id);
+    if (next === 'completed') rewardOnComplete(db, row);
     audit(cleanerId, 'job.status', `${row.ref} ${row.status} -> ${next}`);
   });
 }
@@ -379,6 +428,8 @@ export function updateByAdmin(adminId: number, ref: unknown, body: Record<string
           }
         }
         db.prepare("UPDATE bookings SET status = ?, updated_at = datetime('now') WHERE id = ?").run(status, row.id);
+        if (status === 'cancelled' && row.status !== 'cancelled') releaseOnCancel(db, row);
+        if (status === 'completed' && row.status !== 'completed') rewardOnComplete(db, row);
         audit(adminId, 'admin.status', `${row.ref} ${row.status} -> ${status}`);
       }
     });

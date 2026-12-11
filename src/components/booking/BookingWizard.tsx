@@ -4,10 +4,10 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Lock, PawPrint } from 'lucide-react';
-import { BRAND, formatMoney, LIMITS } from '@/lib/config';
+import { BRAND, formatMoney, formatMoneyShort, LIMITS } from '@/lib/config';
 import { formatDateLong, formatTimeRange } from '@/lib/dates';
 import { FREQUENCIES, quote, type Frequency, type Rooms } from '@/lib/pricing';
-import { ACCESS_LABEL, MAX_ADDON_HOURS, type AccessMethod, type Catalog, type MeResponse, type Slot } from '@/lib/types';
+import { ACCESS_LABEL, ADDON_UNITS, addonLabel, isCounted, type AccessMethod, type Catalog, type MeResponse, type Slot } from '@/lib/types';
 import { api, ApiError } from '@/lib/api';
 import { ServiceIcon } from '@/components/ServiceIcon';
 import { Alert, Button, Card, cx, Spinner, Stepper, TextArea, TextField } from '@/components/ui';
@@ -19,8 +19,10 @@ interface Draft {
   rooms: Rooms;
   frequency: Frequency;
   addonIds: string[];
-  /** Hours chosen for per-hour extras such as ironing. */
-  addonHours?: Record<string, number>;
+  /** How many of counted extras: hours of ironing, number of windows. */
+  addonQty?: Record<string, number>;
+  /** From a friend's referral link or typed in at checkout. */
+  referralCode?: string;
   date: string | null;
   startMin: number | null;
   street: string;
@@ -107,6 +109,9 @@ export function BookingWizard() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const topRef = useRef<HTMLDivElement>(null);
   const inFlight = useRef(false);
+  const [refInput, setRefInput] = useState('');
+  const [refInfo, setRefInfo] = useState<RefInfo>({ state: 'idle' });
+  const [credit, setCredit] = useState(0);
 
   // Load catalogue + who is logged in, then restore any saved progress.
   useEffect(() => {
@@ -120,10 +125,32 @@ export function BookingWizard() {
         const base = stored && !wanted ? stored : emptyDraft(fallback, (params.get('postcode') ?? '').slice(0, 10).toUpperCase());
         if (!cat.services.some((s) => s.id === base.serviceId)) base.serviceId = fallback;
         base.addonIds = base.addonIds.filter((id) => cat.addons.some((a) => a.id === id));
+        const linkCode = (params.get('ref') ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+        if (linkCode) base.referralCode = linkCode;
         setDraft(base);
+        if (base.referralCode) setRefInput(base.referralCode);
+        if (who.user?.role === 'customer') {
+          api<{ balance: number }>('/api/referrals/me').then((r) => setCredit(r.balance), () => {});
+        }
       })
       .catch((e: ApiError) => setLoadError(e.message));
   }, [params]);
+
+  // Check the referral code (from the link or typed in) so the price shown matches what we'll charge.
+  const appliedCode = draft?.referralCode ?? '';
+  useEffect(() => {
+    if (!appliedCode || me === undefined) return;
+    let cancelled = false;
+    api<{ valid: boolean; firstName?: string; amount?: number; message?: string }>(`/api/referrals/check?code=${encodeURIComponent(appliedCode)}`)
+      .then((r) => {
+        if (cancelled) return;
+        setRefInfo(r.valid ? { state: 'valid', firstName: r.firstName!, amount: r.amount! } : { state: 'invalid', message: r.message ?? '' });
+      })
+      .catch(() => !cancelled && setRefInfo({ state: 'idle' }));
+    return () => {
+      cancelled = true;
+    };
+  }, [appliedCode, me]);
 
   useEffect(() => {
     if (draft) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
@@ -144,7 +171,7 @@ export function BookingWizard() {
     return draft.addonIds
       .map((id) => catalog.addons.find((a) => a.id === id))
       .filter((a): a is (typeof catalog.addons)[number] => Boolean(a))
-      .map((a) => (a.perHour ? { ...a, hours: draft.addonHours?.[a.id] ?? 1 } : a));
+      .map((a) => (isCounted(a.unit) ? { ...a, qty: draft.addonQty?.[a.id] ?? 1 } : a));
   }, [catalog, draft]);
 
   const q = useMemo(() => {
@@ -166,7 +193,7 @@ export function BookingWizard() {
         serviceId: draft.serviceId,
         rooms: draft.rooms,
         addonIds: draft.addonIds,
-        addonHours: draft.addonHours ?? {},
+        addonQty: draft.addonQty ?? {},
         frequency: draft.frequency,
       },
     })
@@ -281,8 +308,23 @@ export function BookingWizard() {
 
   const depositPercent = catalog.depositPercent ?? 20;
   const paymentsEnabled = catalog.paymentsEnabled ?? false;
-  const depositAmount = depositPercent >= 100 ? q.total : Math.round(q.total * (depositPercent / 100) * 100) / 100;
-  const balanceAmount = Math.round((q.total - depositAmount) * 100) / 100;
+  // What actually comes off: the friend's referral discount first, then any account credit.
+  const refOff = appliedCode && refInfo.state === 'valid' ? Math.min(refInfo.amount, q.total) : 0;
+  const creditOff = Math.min(credit, Math.round((q.total - refOff) * 100) / 100);
+  const payable = Math.max(0, Math.round((q.total - refOff - creditOff) * 100) / 100);
+  const depositAmount = depositPercent >= 100 ? payable : Math.round(payable * (depositPercent / 100) * 100) / 100;
+  const balanceAmount = Math.round((payable - depositAmount) * 100) / 100;
+  const deductions = [
+    ...(refOff > 0
+      ? [{ label: locale === 'cn' ? `好友推荐优惠（${refInfo.state === 'valid' ? refInfo.firstName : ''}）` : `Referral from ${refInfo.state === 'valid' ? refInfo.firstName : ''}`, amount: refOff }]
+      : []),
+    ...(creditOff > 0 ? [{ label: locale === 'cn' ? '账户余额抵扣' : 'Your Hoodie credit', amount: creditOff }] : []),
+  ];
+  const applyCode = () => {
+    const code = refInput.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    setRefInfo(code ? { state: 'checking' } : { state: 'idle' });
+    update({ referralCode: code || undefined });
+  };
 
   const localizedServiceName = (sId: string, defTitle: string) =>
     t.servicesCatalog[sId]?.title || defTitle;
@@ -373,7 +415,8 @@ export function BookingWizard() {
                   {catalog.addons.map((a) => {
                     const on = draft.addonIds.includes(a.id);
                     const name = localizedAddonName(a.id, a.name);
-                    const hours = draft.addonHours?.[a.id] ?? 1;
+                    const qty = draft.addonQty?.[a.id] ?? 1;
+                    const unit = isCounted(a.unit) ? ADDON_UNITS[a.unit] : null;
                     return (
                       <div key={a.id}>
                       <ChoiceCard
@@ -390,22 +433,22 @@ export function BookingWizard() {
                             {localizedAddonDesc(a.id, a.description)}
                           </span>
                         </span>
-                        <span className="font-semibold whitespace-nowrap">
+                        <span className="font-semibold whitespace-nowrap text-right">
                           +{formatMoney(a.price)}
-                          {a.perHour && <span className="font-normal text-muted">{locale === 'cn' ? '/小时' : '/hr'}</span>}
+                          {unit && <span className="block text-sm font-normal text-muted">{locale === 'cn' ? unit.cn.per : unit.en.per}</span>}
                         </span>
                       </ChoiceCard>
-                      {a.perHour && on && (
+                      {unit && on && (
                         <div className="px-4 pb-1">
                           <Stepper
-                            label={locale === 'cn' ? '小时数' : 'Hours'}
-                            value={hours}
+                            label={locale === 'cn' ? unit.cn.count : unit.en.count}
+                            value={qty}
                             min={1}
-                            max={MAX_ADDON_HOURS}
-                            onChange={(n) => update({ addonHours: { ...draft.addonHours, [a.id]: n } })}
+                            max={unit.max}
+                            onChange={(n) => update({ addonQty: { ...draft.addonQty, [a.id]: n } })}
                           />
                           <p className="pb-2 text-right text-sm text-muted">
-                            {hours} × {formatMoney(a.price)} = <span className="font-semibold text-ink">{formatMoney(a.price * hours)}</span>
+                            {qty} × {formatMoney(a.price)} = <span className="font-semibold text-ink">{formatMoney(a.price * qty)}</span>
                           </p>
                         </div>
                       )}
@@ -561,7 +604,7 @@ export function BookingWizard() {
                       <span className="block text-muted">
                         {locale === 'cn' ? '附加项目：' : 'Extras: '}
                         {chosenAddons
-                          .map((a) => localizedAddonName(a.id, a.name) + ('hours' in a && a.hours ? (locale === 'cn' ? `（${a.hours}小时）` : ` (${a.hours} h)`) : ''))
+                          .map((a) => addonLabel(localizedAddonName(a.id, a.name), a.unit, 'qty' in a ? a.qty : undefined, locale))
                           .join(', ')}
                       </span>
                     )}
@@ -579,6 +622,33 @@ export function BookingWizard() {
                     <span className="block text-muted">{localizedAccessLabel(draft.accessMethod)}</span>
                   </ReviewRow>
                 </Card>
+                <ReferralBox
+                  locale={locale}
+                  value={refInput}
+                  onChange={setRefInput}
+                  onApply={applyCode}
+                  onRemove={() => {
+                    setRefInput('');
+                    setRefInfo({ state: 'idle' });
+                    update({ referralCode: undefined });
+                  }}
+                  applied={appliedCode}
+                  info={refInfo}
+                />
+                {deductions.length > 0 && (
+                  <div className="mt-4 rounded-xl border border-success/30 bg-success-soft p-4 space-y-2 text-sm">
+                    {deductions.map((x) => (
+                      <div key={x.label} className="flex justify-between font-semibold text-success">
+                        <span>{x.label}</span>
+                        <span>−{formatMoney(x.amount)}</span>
+                      </div>
+                    ))}
+                    <div className="flex justify-between border-t border-success/20 pt-2 font-semibold text-ink">
+                      <span>{locale === 'cn' ? '应付金额' : 'You pay'}</span>
+                      <span>{formatMoney(payable)}</span>
+                    </div>
+                  </div>
+                )}
                 {paymentsEnabled && depositPercent < 100 && (
                   <div className="mt-4 rounded-xl border border-line bg-soft/50 p-4 space-y-2 text-sm">
                     <div className="flex justify-between font-semibold text-brand-deep">
@@ -613,9 +683,9 @@ export function BookingWizard() {
                 <Lock className="size-4" aria-hidden />
                 {paymentsEnabled
                   ? depositPercent >= 100
-                    ? `${locale === 'cn' ? '支付并确认' : 'Pay & confirm'} · ${formatMoney(q.total)}`
+                    ? `${locale === 'cn' ? '支付并确认' : 'Pay & confirm'} · ${formatMoney(payable)}`
                     : `${locale === 'cn' ? '支付定金' : 'Pay deposit'} · ${formatMoney(depositAmount)}`
-                  : `${b.confirmBtn} · ${formatMoney(q.total)}`}
+                  : `${b.confirmBtn} · ${formatMoney(payable)}`}
               </Button>
             )}
           </div>
@@ -626,16 +696,18 @@ export function BookingWizard() {
           serviceTitle={localizedServiceName(service.id, service.title)}
           q={q}
           addons={chosenAddons.map((a) => {
-            const h = 'hours' in a && a.hours ? a.hours : 0;
+            const qty = 'qty' in a ? a.qty : undefined;
             return {
               id: a.id,
-              name: localizedAddonName(a.id, a.name) + (h ? (locale === 'cn' ? `（${h}小时）` : ` (${h} h)`) : ''),
-              price: a.price * (h || 1),
+              name: addonLabel(localizedAddonName(a.id, a.name), a.unit, qty, locale),
+              price: a.price * (qty || 1),
             };
           })}
           depositPercent={depositPercent}
           paymentsEnabled={paymentsEnabled}
           locale={locale}
+          deductions={deductions}
+          payable={payable}
         />
       </div>
 
@@ -654,7 +726,7 @@ export function BookingWizard() {
                 : locale === 'cn' ? '预估总价' : 'Total'}
             </p>
             <p className="text-xl font-semibold leading-tight">
-              {formatMoney(paymentsEnabled && depositPercent < 100 ? depositAmount : q.total)}
+              {formatMoney(paymentsEnabled && depositPercent < 100 ? depositAmount : payable)}
             </p>
           </div>
           {step < 3 ? (
@@ -817,6 +889,8 @@ function Summary({
   depositPercent,
   paymentsEnabled,
   locale,
+  deductions,
+  payable,
 }: {
   draft: Draft;
   serviceTitle: string;
@@ -825,10 +899,12 @@ function Summary({
   depositPercent?: number;
   paymentsEnabled?: boolean;
   locale?: string;
+  deductions: { label: string; amount: number }[];
+  payable: number;
 }) {
   const percent = depositPercent ?? 20;
-  const depositAmount = percent >= 100 ? q.total : Math.round(q.total * (percent / 100) * 100) / 100;
-  const balanceAmount = Math.round((q.total - depositAmount) * 100) / 100;
+  const depositAmount = percent >= 100 ? payable : Math.round(payable * (percent / 100) * 100) / 100;
+  const balanceAmount = Math.round((payable - depositAmount) * 100) / 100;
 
   return (
     <aside className="lg:sticky lg:top-28 hidden lg:block" aria-label="Booking summary">
@@ -855,10 +931,13 @@ function Summary({
               tone="success"
             />
           )}
+          {deductions.map((x) => (
+            <Row key={x.label} label={x.label} value={`−${formatMoney(x.amount)}`} tone="success" />
+          ))}
         </dl>
         <div className="mt-5 flex items-end justify-between border-t border-line pt-5">
           <span className="font-semibold text-lg">{locale === 'cn' ? '费用总计' : 'Total'}</span>
-          <span className="text-3xl font-semibold">{formatMoney(q.total)}</span>
+          <span className="text-3xl font-semibold">{formatMoney(payable)}</span>
         </div>
 
         {paymentsEnabled && percent < 100 && (
@@ -897,6 +976,72 @@ function Summary({
         </div>
       </Card>
     </aside>
+  );
+}
+
+type RefInfo =
+  | { state: 'idle' }
+  | { state: 'checking' }
+  | { state: 'valid'; firstName: string; amount: number }
+  | { state: 'invalid'; message: string };
+
+function ReferralBox({
+  locale,
+  value,
+  onChange,
+  onApply,
+  onRemove,
+  applied,
+  info,
+}: {
+  locale: string;
+  value: string;
+  onChange: (v: string) => void;
+  onApply: () => void;
+  onRemove: () => void;
+  applied: string;
+  info: RefInfo;
+}) {
+  const cn = locale === 'cn';
+  if (applied && info.state === 'valid') {
+    return (
+      <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-success/30 bg-success-soft px-4 py-3">
+        <p className="text-sm">
+          <span className="font-semibold text-success">
+            {cn ? `已使用 ${info.firstName} 的推荐码` : `${info.firstName}'s referral code applied`}
+          </span>
+          <span className="block text-muted">
+            {cn ? `首次保洁立减 ${formatMoneyShort(info.amount)}` : `${formatMoneyShort(info.amount)} off your first clean`} · {applied}
+          </span>
+        </p>
+        <button type="button" onClick={onRemove} className="text-sm font-semibold underline underline-offset-4">
+          {cn ? '移除' : 'Remove'}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-4 rounded-xl border border-line p-4">
+      <label htmlFor="ref-code" className="font-semibold">
+        {cn ? '有好友推荐码吗？' : 'Have a referral code?'}
+      </label>
+      <div className="mt-2 flex gap-2">
+        <input
+          id="ref-code"
+          value={value}
+          onChange={(e) => onChange(e.target.value.toUpperCase())}
+          onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), onApply())}
+          maxLength={14}
+          autoComplete="off"
+          placeholder={cn ? '例如 PRIYA7K' : 'e.g. PRIYA7K'}
+          className="min-h-12 flex-1 rounded-[10px] border-2 border-line bg-white px-3 font-semibold uppercase tracking-wide focus:outline-none focus:border-brand-strong"
+        />
+        <Button variant="secondary" onClick={onApply} loading={info.state === 'checking'} disabled={!value.trim()}>
+          {cn ? '使用' : 'Apply'}
+        </Button>
+      </div>
+      {info.state === 'invalid' && <p className="mt-2 text-sm font-medium text-danger">{info.message}</p>}
+    </div>
   );
 }
 

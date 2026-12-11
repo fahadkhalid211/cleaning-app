@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS addons (
   description  TEXT NOT NULL,
   price        REAL NOT NULL CHECK (price >= 0),
   duration_min INTEGER NOT NULL CHECK (duration_min >= 0),
-  per_hour     INTEGER NOT NULL DEFAULT 0,
+  unit         TEXT NOT NULL DEFAULT 'item',
   sort         INTEGER NOT NULL DEFAULT 0,
   active       INTEGER NOT NULL DEFAULT 1
 );
@@ -107,6 +107,32 @@ CREATE INDEX IF NOT EXISTS ix_bookings_cleaner ON bookings(cleaner_id, date);
 CREATE UNIQUE INDEX IF NOT EXISTS ux_cleaner_start ON bookings(cleaner_id, date, start_min) WHERE status <> 'cancelled';
 CREATE UNIQUE INDEX IF NOT EXISTS ux_customer_start ON bookings(customer_id, date, start_min) WHERE status <> 'cancelled';
 CREATE UNIQUE INDEX IF NOT EXISTS ux_request_key ON bookings(customer_id, request_key) WHERE request_key IS NOT NULL;
+
+-- Referrals: one row per referred customer (friend). Pending until the friend's first clean is completed.
+CREATE TABLE IF NOT EXISTS referrals (
+  id           INTEGER PRIMARY KEY,
+  referrer_id  INTEGER NOT NULL REFERENCES users(id),
+  friend_id    INTEGER NOT NULL UNIQUE REFERENCES users(id),
+  status       TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','rewarded','void')),
+  booking_ref  TEXT,
+  note         TEXT NOT NULL DEFAULT '',
+  created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+  rewarded_at  TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_referrals_referrer ON referrals(referrer_id, status);
+
+-- Account credit, as a ledger: the balance is the sum of amounts (+ earned or refunded, - spent).
+CREATE TABLE IF NOT EXISTS credit_ledger (
+  id          INTEGER PRIMARY KEY,
+  user_id     INTEGER NOT NULL REFERENCES users(id),
+  amount      REAL NOT NULL,
+  kind        TEXT NOT NULL CHECK (kind IN ('referral_reward','used','refund','admin')),
+  booking_ref TEXT,
+  referral_id INTEGER,
+  note        TEXT NOT NULL DEFAULT '',
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS ix_credit_user ON credit_ledger(user_id);
 
 CREATE TABLE IF NOT EXISTS audit_log (
   id       INTEGER PRIMARY KEY,
@@ -193,19 +219,42 @@ function migrate(db: DatabaseSync) {
     if (!colNames.has('paypal_capture_id')) {
       db.exec('ALTER TABLE bookings ADD COLUMN paypal_capture_id TEXT;');
     }
+    if (!colNames.has('referral_discount')) {
+      db.exec('ALTER TABLE bookings ADD COLUMN referral_discount REAL NOT NULL DEFAULT 0;');
+    }
+    if (!colNames.has('credit_used')) {
+      db.exec('ALTER TABLE bookings ADD COLUMN credit_used REAL NOT NULL DEFAULT 0;');
+    }
+    const userCols = new Set((db.prepare('PRAGMA table_info(users)').all() as { name: string }[]).map((c) => c.name));
+    if (!userCols.has('referral_code')) {
+      db.exec('ALTER TABLE users ADD COLUMN referral_code TEXT;');
+    }
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_users_referral_code ON users(referral_code) WHERE referral_code IS NOT NULL;');
   } catch (e) {
     console.warn('[db] Migration notice:', e);
   }
   try {
     const addonCols = new Set((db.prepare('PRAGMA table_info(addons)').all() as { name: string }[]).map((c) => c.name));
-    if (!addonCols.has('per_hour')) {
-      db.exec('ALTER TABLE addons ADD COLUMN per_hour INTEGER NOT NULL DEFAULT 0;');
-      // Ironing used to be "one basket (up to 15 items)"; it is now booked by the hour.
+    if (!addonCols.has('unit')) {
+      db.exec("ALTER TABLE addons ADD COLUMN unit TEXT NOT NULL DEFAULT 'item';");
+      const wasHourly = addonCols.has('per_hour') && db.prepare("SELECT per_hour FROM addons WHERE id = 'ironing'").get() as { per_hour: number } | undefined;
+      if (wasHourly && wasHourly.per_hour === 1) {
+        db.prepare("UPDATE addons SET unit = 'hour' WHERE id = 'ironing'").run();
+      } else {
+        // Ironing used to be "one basket (up to 15 items)"; it is now booked by the hour.
+        db.prepare(
+          `UPDATE addons SET unit = 'hour', name = 'Ironing',
+                  description = 'Clothes and linen pressed and hung. Choose how many hours.',
+                  price = CASE WHEN price = 18 THEN 20 ELSE price END, duration_min = 60
+            WHERE id = 'ironing'`,
+        ).run();
+      }
+      // Inside windows used to be one flat price for the whole home; it is now priced per window.
       db.prepare(
-        `UPDATE addons SET per_hour = 1, name = 'Ironing',
-                description = 'Clothes and linen pressed and hung. Choose how many hours.',
-                price = CASE WHEN price = 18 THEN 20 ELSE price END, duration_min = 60
-          WHERE id = 'ironing'`,
+        `UPDATE addons SET unit = 'window',
+                description = 'Glass, frames and sills, streak-free. Priced per window.',
+                price = 3, duration_min = 5
+          WHERE id = 'windows'`,
       ).run();
     }
   } catch (e) {
@@ -228,8 +277,8 @@ function seed(db: DatabaseSync) {
 
   const addonCount = db.prepare('SELECT COUNT(*) AS n FROM addons').get() as { n: number };
   if (addonCount.n === 0) {
-    const ins = db.prepare('INSERT INTO addons (id, name, description, price, duration_min, per_hour, sort) VALUES (?, ?, ?, ?, ?, ?, ?)');
-    ADDON_SEED.forEach((a, i) => ins.run(a.id, a.name, a.description, a.price, a.durationMin, a.perHour ? 1 : 0, i));
+    const ins = db.prepare('INSERT INTO addons (id, name, description, price, duration_min, unit, sort) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    ADDON_SEED.forEach((a, i) => ins.run(a.id, a.name, a.description, a.price, a.durationMin, a.unit ?? 'item', i));
     console.log(`[db] Seeded ${ADDON_SEED.length} addons`);
   }
 

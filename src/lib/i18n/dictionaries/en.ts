@@ -753,7 +753,7 @@ export const enDictionary: TranslationDictionary = {
     },
     windows: {
       name: 'Inside windows',
-      description: 'Glass, frames and sills, streak-free',
+      description: 'Glass, frames and sills, streak-free. Priced per window.',
     },
     cabinets: {
       name: 'Inside kitchen cupboards',

@@ -44,15 +44,32 @@ export interface Addon {
   id: string;
   name: string;
   description: string;
-  /** For per-hour extras this is the price and minutes for one hour. */
+  /** For counted extras (per hour, per window) this is the price and minutes for one unit. */
   price: number;
   durationMin: number;
-  perHour: boolean;
+  unit: AddonUnit;
   active: boolean;
 }
 
-/** Most hours a customer can book of a per-hour extra. */
-export const MAX_ADDON_HOURS = 4;
+/** 'item' = flat price; 'hour' / 'window' = the customer chooses how many. */
+export type AddonUnit = 'item' | 'hour' | 'window';
+
+export const ADDON_UNITS: Record<
+  Exclude<AddonUnit, 'item'>,
+  { max: number; en: { per: string; count: string; one: string; many: string }; cn: { per: string; count: string; suffix: string } }
+> = {
+  hour: { max: 4, en: { per: '/hr', count: 'Hours', one: 'hour', many: 'hours' }, cn: { per: '/小时', count: '小时数', suffix: '小时' } },
+  window: { max: 40, en: { per: '/window', count: 'Windows', one: 'window', many: 'windows' }, cn: { per: '/扇', count: '窗户数量', suffix: '扇窗' } },
+};
+
+export const isCounted = (u: AddonUnit): u is Exclude<AddonUnit, 'item'> => u !== 'item';
+
+/** "Ironing (2 hours)", "Inside windows (12 windows)" */
+export function addonLabel(name: string, unit: AddonUnit, qty: number | undefined, locale: string = 'en') {
+  if (!isCounted(unit) || !qty) return name;
+  const u = ADDON_UNITS[unit];
+  return locale === 'cn' ? `${name}（${qty}${u.cn.suffix}）` : `${name} (${qty} ${qty === 1 ? u.en.one : u.en.many})`;
+}
 
 export interface Catalog {
   services: Service[];
@@ -73,7 +90,7 @@ export interface BookingView {
   serviceTitle: string;
   frequency: Frequency;
   rooms: Rooms;
-  addons: { id: string; name: string; price: number; hours?: number }[];
+  addons: { id: string; name: string; price: number; qty?: number }[];
   date: string;
   startMin: number;
   durationMin: number;
@@ -87,6 +104,10 @@ export interface BookingView {
   subtotal: number;
   discount: number;
   total: number;
+  /** Taken off the first clean of a referred customer. */
+  referralDiscount?: number;
+  /** Account credit spent on this booking. */
+  creditUsed?: number;
   depositAmount?: number;
   paymentStatus?: PaymentStatus;
   paypalOrderId?: string | null;

@@ -1,0 +1,137 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Check, Copy, Gift, Mail, MessageCircle } from 'lucide-react';
+import { api } from '@/lib/api';
+import { BRAND, formatMoney, formatMoneyShort } from '@/lib/config';
+import { formatDateLong } from '@/lib/dates';
+import { Badge, Card } from '@/components/ui';
+
+interface Summary {
+  code: string;
+  balance: number;
+  earned: number;
+  friendDiscount: number;
+  referrerReward: number;
+  friends: { name: string; status: 'pending' | 'rewarded' | 'void'; joinedAt: string; rewardedAt: string | null }[];
+}
+
+/** "Give £10, get £10" card on the customer account page. */
+export function ReferralCard({ locale }: { locale: string }) {
+  const [s, setS] = useState<Summary | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [origin, setOrigin] = useState(BRAND.url);
+  const cn = locale === 'cn';
+
+  useEffect(() => {
+    setOrigin(window.location.origin);
+    api<Summary>('/api/referrals/me').then(setS, () => {});
+  }, []);
+  if (!s) return null;
+
+  const link = `${origin}/${locale}/r/${s.code}`;
+  const give = formatMoneyShort(s.friendDiscount);
+  const get = formatMoneyShort(s.referrerReward);
+  const message = cn
+    ? `我在用 ${BRAND.name} 预约上门保洁，用我的链接首次保洁立减 ${give}：${link}`
+    : `I use ${BRAND.name} for my cleaning. Get ${give} off your first clean with my link: ${link}`;
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* the link is visible to copy by hand */
+    }
+  }
+
+  const statusLabel = (st: Summary['friends'][number]['status']) =>
+    st === 'rewarded'
+      ? cn ? `已获得 ${get}` : `You earned ${get}`
+      : st === 'pending'
+        ? cn ? '等待首次保洁完成' : 'Waiting for their first clean'
+        : cn ? '不符合奖励条件' : 'Not eligible';
+
+  return (
+    <Card className="mt-12 overflow-hidden">
+      <div className="bg-brand-tint p-6 sm:p-8">
+        <div className="flex items-start gap-4">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white text-brand-strong">
+            <Gift className="size-6" aria-hidden />
+          </span>
+          <div>
+            <h2 className="text-2xl font-bold text-ink">{cn ? `送好友 ${give}，您也得 ${get}` : `Give ${give}, get ${get}`}</h2>
+            <p className="mt-1 text-muted">
+              {cn
+                ? `好友通过您的链接预约，首次保洁立减 ${give}。首次保洁完成后，您将获得 ${get} 账户余额，下次预约自动抵扣。`
+                : `Friends get ${give} off their first clean with your link. Once their first clean is done, you get ${get} credit, taken off your next booking automatically.`}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+          <div className="flex min-h-12 flex-1 items-center overflow-hidden rounded-full border-2 border-line bg-white px-4">
+            <span className="truncate font-medium" title={link}>
+              {link.replace(/^https?:\/\//, '')}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={copy}
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-ink px-6 font-semibold text-white hover:bg-black"
+          >
+            {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+            {copied ? (cn ? '已复制' : 'Copied') : cn ? '复制链接' : 'Copy link'}
+          </button>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted">
+            {cn ? '您的推荐码：' : 'Your code:'} <strong className="tracking-wide text-ink">{s.code}</strong>
+          </span>
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(message)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 font-semibold ring-1 ring-line hover:ring-ink/40"
+          >
+            <MessageCircle className="size-4" aria-hidden /> WhatsApp
+          </a>
+          <a
+            href={`mailto:?subject=${encodeURIComponent(cn ? `${give} 保洁优惠` : `${give} off your first clean`)}&body=${encodeURIComponent(message)}`}
+            className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 font-semibold ring-1 ring-line hover:ring-ink/40"
+          >
+            <Mail className="size-4" aria-hidden /> {cn ? '邮件' : 'Email'}
+          </a>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 divide-x divide-line border-t border-line text-center">
+        {[
+          { label: cn ? '可用余额' : 'Credit to use', value: formatMoney(s.balance) },
+          { label: cn ? '累计获得' : 'Earned so far', value: formatMoney(s.earned) },
+          { label: cn ? '推荐好友' : 'Friends joined', value: String(s.friends.length) },
+        ].map((x) => (
+          <div key={x.label} className="p-4">
+            <p className="text-2xl font-semibold tabular-nums">{x.value}</p>
+            <p className="text-sm text-muted">{x.label}</p>
+          </div>
+        ))}
+      </div>
+
+      {s.friends.length > 0 && (
+        <ul className="divide-y divide-line border-t border-line">
+          {s.friends.map((f, i) => (
+            <li key={i} className="flex flex-wrap items-center justify-between gap-2 px-6 py-3">
+              <span>
+                <span className="font-semibold">{f.name}</span>
+                <span className="text-sm text-muted"> · {formatDateLong(f.joinedAt.slice(0, 10))}</span>
+              </span>
+              <Badge tone={f.status === 'rewarded' ? 'success' : f.status === 'pending' ? 'warn' : 'neutral'}>{statusLabel(f.status)}</Badge>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}

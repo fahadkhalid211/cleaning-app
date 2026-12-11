@@ -753,7 +753,7 @@ export const cnDictionary: TranslationDictionary = {
     },
     windows: {
       name: '室内玻璃窗及窗框',
-      description: '玻璃无水痕擦亮、窗框与窗台积尘深层清理',
+      description: '玻璃无水痕擦亮、窗框与窗台积尘深层清理，按窗户数量计价。',
     },
     cabinets: {
       name: '厨房橱柜内部清洁',

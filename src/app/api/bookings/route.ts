@@ -29,18 +29,22 @@ export const POST = route(async (req) => {
     customerId = await registerCustomer(body.account as Record<string, unknown>);
   }
 
-  const { depositAmount, balanceAmount, depositPercentage, isFullPayment } = calculateDeposit(draft.total);
-  const ref = createBooking(customerId, draft, key, depositAmount);
+  const created = createBooking(customerId, draft, key, {
+    referralCode: body.referralCode,
+    depositFor: (total) => calculateDeposit(total).depositAmount,
+  });
+  const { ref, total, depositAmount } = created;
+  const { balanceAmount, depositPercentage, isFullPayment } = calculateDeposit(total);
 
   let checkoutUrl: string | null = null;
-  if (isPayPalConfigured()) {
+  if (isPayPalConfigured() && total > 0) {
     const origin = req.headers.get('origin') || process.env.NEXT_PUBLIC_APP_URL || 'https://hoodie.services';
     const referer = req.headers.get('referer') || '';
     const locale = referer.includes('/cn') ? 'cn' : 'en';
     checkoutUrl = await createCheckoutSession({
       bookingRef: ref,
       serviceTitle: draft.serviceTitle,
-      totalAmount: draft.total,
+      totalAmount: total,
       depositAmount,
       date: draft.date,
       origin,
@@ -51,6 +55,10 @@ export const POST = route(async (req) => {
   return NextResponse.json({
     ref,
     checkoutUrl,
+    total,
+    referralDiscount: created.referralDiscount,
+    creditUsed: created.creditUsed,
+    referralNote: created.referralNote,
     depositAmount,
     balanceAmount,
     depositPercentage,

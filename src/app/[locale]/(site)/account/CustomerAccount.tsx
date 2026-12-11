@@ -22,6 +22,7 @@ import { DateBlock, StatusBadge } from '@/components/BookingBits';
 import { DateTimePicker } from '@/components/booking/DatePicker';
 import { Alert, Button, ButtonLink, Card, Modal, Spinner } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
+import { ReferralCard } from '@/components/account/ReferralCard';
 
 export function CustomerAccount() {
   const router = useRouter();
@@ -213,6 +214,8 @@ export function CustomerAccount() {
         </section>
       )}
 
+      <ReferralCard locale={locale} />
+
       {/* User Info Footer Card */}
       <Card className="mt-12 p-6 flex flex-col sm:flex-row gap-4 sm:items-center justify-between">
         <div className="flex items-center gap-3">
@@ -321,6 +324,11 @@ function BookingCard({
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
             <p>
               <span className="text-2xl font-semibold">{formatMoney(b.total)}</span>
+              {((b.referralDiscount ?? 0) > 0 || (b.creditUsed ?? 0) > 0) && (
+                <span className="ml-2 rounded-full bg-success-soft px-2.5 py-0.5 text-sm font-semibold text-success">
+                  {locale === 'cn' ? '已省' : 'You saved'} {formatMoney((b.referralDiscount ?? 0) + (b.creditUsed ?? 0))}
+                </span>
+              )}
               <span className="text-muted">
                 {' '}
                 · {t.booking.frequencies[b.frequency as keyof typeof t.booking.frequencies] || FREQUENCIES.find((f) => f.id === b.frequency)?.label} · Ref {b.ref}

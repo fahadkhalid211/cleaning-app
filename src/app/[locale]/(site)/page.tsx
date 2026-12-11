@@ -17,6 +17,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { BRAND, formatMoney } from '@/lib/config';
+import { ADDON_UNITS, isCounted } from '@/lib/types';
 import { getCatalog } from '@/lib/server/catalog';
 import { SERVICE_SEED } from '@/lib/catalog-seed';
 import { servicePath } from '@/lib/service-slugs';
@@ -322,7 +323,7 @@ async function ServicesGrid({
               <li key={a.id} className="flex justify-between gap-4 py-2.5">
                 <span className="text-white/80">{name}</span>
                 <span className="font-semibold">{formatMoney(a.price)}
-                {a.perHour && (locale === 'cn' ? '/小时' : '/hr')}</span>
+                {isCounted(a.unit) && ADDON_UNITS[a.unit][locale === 'cn' ? 'cn' : 'en'].per}</span>
               </li>
             );
           })}

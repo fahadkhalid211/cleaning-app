@@ -9,10 +9,29 @@ export const BRAND = {
   url: 'https://hoodie.services',
 };
 
+/** Customer referral scheme: the friend gets money off their first clean, the referrer gets credit once it is done. */
+export const REFERRAL = {
+  friendDiscount: 10,
+  referrerReward: 10,
+  /** Most rewards one customer can earn in a calendar month. */
+  monthlyRewardCap: 10,
+};
+
 export const CURRENCY = { code: 'GBP', symbol: '£', locale: 'en-GB' };
 
 export function formatMoney(amount: number): string {
   return new Intl.NumberFormat(CURRENCY.locale, { style: 'currency', currency: CURRENCY.code }).format(amount);
+}
+
+/** "£10" for whole pounds, "£9.50" otherwise. For headlines and offers, not for prices with pence. */
+export function formatMoneyShort(amount: number): string {
+  const whole = Number.isInteger(amount);
+  return new Intl.NumberFormat(CURRENCY.locale, {
+    style: 'currency',
+    currency: CURRENCY.code,
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 2,
+  }).format(amount);
 }
 
 /** Business timezone used to decide what "today" is and when slots start. */

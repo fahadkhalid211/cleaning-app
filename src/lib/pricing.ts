@@ -29,11 +29,11 @@ export interface PricingAddon {
   id: string;
   price: number;
   durationMin: number;
-  /** Hours booked of a per-hour extra; price and durationMin are multiplied by it. */
-  hours?: number;
+  /** How many of a counted extra (hours of ironing, number of windows); price and durationMin are multiplied by it. */
+  qty?: number;
 }
 
-export const addonQty = (a: PricingAddon) => (a.hours && a.hours > 0 ? a.hours : 1);
+export const addonQty = (a: PricingAddon) => (a.qty && a.qty > 0 ? a.qty : 1);
 
 export interface Quote {
   hours: number;

@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { BedDouble, CalendarDays, ClipboardList, LayoutDashboard, PoundSterling, Search, UserPlus, Users } from 'lucide-react';
+import { BedDouble, CalendarDays, ClipboardList, Gift, LayoutDashboard, PoundSterling, Search, UserPlus, Users } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { formatMoney } from '@/lib/config';
 import { addDays, formatDateLong, formatTimeRange, nowInBusinessTz } from '@/lib/dates';
@@ -12,7 +12,7 @@ import { PortalShell } from '@/components/portal/PortalShell';
 import { Alert, Button, Card, cx, Modal, Spinner, TextField } from '@/components/ui';
 import { HostelAdmin } from './HostelAdmin';
 
-type Tab = 'overview' | 'bookings' | 'hostel' | 'cleaners' | 'prices' | 'customers';
+type Tab = 'overview' | 'bookings' | 'hostel' | 'cleaners' | 'prices' | 'customers' | 'referrals';
 const TABS: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'bookings', label: 'Cleaning bookings', icon: ClipboardList },
@@ -20,6 +20,7 @@ const TABS: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: 'cleaners', label: 'Cleaners', icon: Users },
   { id: 'prices', label: 'Prices', icon: PoundSterling },
   { id: 'customers', label: 'Customers', icon: CalendarDays },
+  { id: 'referrals', label: 'Referrals', icon: Gift },
 ];
 
 const selectClass = 'min-h-11 rounded-[10px] border-2 border-line bg-white px-3 font-medium focus:outline-none focus:border-brand-strong';
@@ -79,6 +80,7 @@ export function AdminDashboard() {
           {tab === 'cleaners' && <Cleaners call={call} />}
           {tab === 'prices' && <Prices call={call} />}
           {tab === 'customers' && <Customers call={call} />}
+          {tab === 'referrals' && <Referrals call={call} />}
         </div>
       </div>
     </PortalShell>
@@ -418,6 +420,17 @@ function BookingModal({
             <Info label="Access" value={b.accessNotes || b.accessMethod} />
             <Info label="Rooms" value={`${b.rooms.bedrooms} bed · ${b.rooms.bathrooms} bath · ${b.rooms.kitchens} kitchen · ${b.rooms.livingRooms} living · ${b.rooms.extraAreas} other`} />
             <Info label="Extras" value={b.addons.map((a) => a.name).join(', ') || 'None'} />
+            {((b.referralDiscount ?? 0) > 0 || (b.creditUsed ?? 0) > 0) && (
+              <Info
+                label="Taken off"
+                value={[
+                  (b.referralDiscount ?? 0) > 0 && `Referral −${formatMoney(b.referralDiscount ?? 0)}`,
+                  (b.creditUsed ?? 0) > 0 && `Credit −${formatMoney(b.creditUsed ?? 0)}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              />
+            )}
             {b.notes && <Info label="Notes" value={b.notes} />}
             <Info label="Price" value={`${formatMoney(b.total)} (discount ${formatMoney(b.discount)})`} />
             <Info
@@ -700,10 +713,10 @@ function Prices({ call }: { call: Call }) {
         {cat.addons.map((a) => (
           <PriceRow
             key={a.id}
-            title={a.perHour ? `${a.name} (per hour)` : a.name}
+            title={a.unit === 'item' ? a.name : `${a.name} (per ${a.unit})`}
             fields={[
-              { key: 'price', label: a.perHour ? '£ / hour' : 'Price £', value: a.price, step: 0.5 },
-              { key: 'durationMin', label: a.perHour ? 'Minutes / hour' : 'Minutes', value: a.durationMin, step: 5, int: true },
+              { key: 'price', label: a.unit === 'item' ? 'Price £' : `£ / ${a.unit}`, value: a.price, step: 0.5 },
+              { key: 'durationMin', label: a.unit === 'item' ? 'Minutes' : `Minutes / ${a.unit}`, value: a.durationMin, step: 5, int: true },
             ]}
             active={a.active}
             onSave={(v, active) => save(`/api/admin/addons/${a.id}`, { ...v, active }, a.name)}
@@ -755,6 +768,101 @@ function PriceRow({
       >
         Save
       </Button>
+    </div>
+  );
+}
+
+// ---------- Referrals ----------
+
+interface ReferralRow {
+  id: number;
+  status: 'pending' | 'rewarded' | 'void';
+  bookingRef: string | null;
+  note: string;
+  createdAt: string;
+  rewardedAt: string | null;
+  referrerName: string;
+  referrerEmail: string;
+  friendName: string;
+  friendEmail: string;
+}
+
+function Referrals({ call }: { call: Call }) {
+  const [data, setData] = useState<{
+    referrals: ReferralRow[];
+    totals: { referrals: number; pending: number; rewarded: number; rewardsPaid: number; friendDiscounts: number; creditOutstanding: number };
+    settings: { friendDiscount: number; referrerReward: number; monthlyRewardCap: number };
+  } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    call<NonNullable<typeof data>>('/api/admin/referrals').then(setData, (e: ApiError) => setError(e.message));
+  }, [call]);
+  if (error) return <Alert tone="error">{error}</Alert>;
+  if (!data) return <Spinner />;
+  const t = data.totals;
+  const tiles = [
+    { label: 'Friends referred', value: t.referrals },
+    { label: 'Waiting for first clean', value: t.pending },
+    { label: 'Rewards paid', value: `${t.rewarded} · ${formatMoney(t.rewardsPaid)}` },
+    { label: 'Friend discounts given', value: formatMoney(t.friendDiscounts) },
+    { label: 'Unspent customer credit', value: formatMoney(t.creditOutstanding) },
+  ];
+  const STATUS: Record<ReferralRow['status'], { label: string; cls: string }> = {
+    pending: { label: 'Waiting', cls: 'bg-amber-100 text-amber-800' },
+    rewarded: { label: 'Rewarded', cls: 'bg-emerald-100 text-emerald-800' },
+    void: { label: 'No reward', cls: 'bg-soft text-muted' },
+  };
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-semibold">Referrals</h1>
+        <p className="mt-1 text-muted">
+          Friends get {formatMoney(data.settings.friendDiscount)} off their first clean. The customer who referred them gets{' '}
+          {formatMoney(data.settings.referrerReward)} credit when that clean is completed (up to {data.settings.monthlyRewardCap} rewards a month each).
+        </p>
+      </div>
+      <ul className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        {tiles.map((x) => (
+          <li key={x.label}>
+            <Card className="p-5">
+              <p className="text-muted">{x.label}</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{x.value}</p>
+            </Card>
+          </li>
+        ))}
+      </ul>
+      <Card>
+        {data.referrals.length === 0 ? (
+          <p className="p-5 text-muted">No referrals yet. Customers find their link on their account page.</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {data.referrals.map((r) => (
+              <li key={r.id} className="grid gap-2 p-5 md:grid-cols-[1fr_1fr_auto] md:items-center">
+                <div>
+                  <p className="text-sm text-muted">Referred by</p>
+                  <p className="font-semibold">{r.referrerName}</p>
+                  <p className="text-sm text-muted break-all">{r.referrerEmail}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted">Friend</p>
+                  <p className="font-semibold">{r.friendName}</p>
+                  <p className="text-sm text-muted break-all">
+                    {r.friendEmail}
+                    {r.bookingRef ? ` · ${r.bookingRef}` : ''}
+                  </p>
+                </div>
+                <div className="md:text-right">
+                  <span className={cx('inline-block rounded-full px-3 py-1 text-sm font-semibold', STATUS[r.status].cls)}>{STATUS[r.status].label}</span>
+                  <p className="mt-1 text-sm text-muted">
+                    {r.rewardedAt ? `Rewarded ${r.rewardedAt.slice(0, 10)}` : `Joined ${r.createdAt.slice(0, 10)}`}
+                  </p>
+                  {r.note && <p className="text-sm text-muted">{r.note}</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
     </div>
   );
 }

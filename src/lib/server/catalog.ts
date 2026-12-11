@@ -21,7 +21,7 @@ interface AddonRow {
   description: string;
   price: number;
   duration_min: number;
-  per_hour: number;
+  unit: string;
   active: number;
 }
 
@@ -44,7 +44,7 @@ const toAddon = (r: AddonRow): Addon => ({
   description: r.description,
   price: r.price,
   durationMin: r.duration_min,
-  perHour: r.per_hour === 1,
+  unit: r.unit === 'hour' || r.unit === 'window' ? r.unit : 'item',
   active: r.active === 1,
 });
 

@@ -16,6 +16,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { BRAND, formatMoney } from '@/lib/config';
+import { ADDON_UNITS, isCounted } from '@/lib/types';
 import { SERVICE_SEED } from '@/lib/catalog-seed';
 import { getCatalog } from '@/lib/server/catalog';
 import { getDictionary, type Locale } from '@/lib/i18n';
@@ -271,7 +272,7 @@ async function ServicePageBody({ locale, id }: { locale: Locale; id: ServiceId }
                     <li key={a.id} className="flex justify-between gap-4 border-b border-white/10 py-2.5">
                       <span className="text-white/80">{dict.addonsCatalog[a.id]?.name ?? a.name}</span>
                       <span className="font-semibold">{formatMoney(a.price)}
-                {a.perHour && (locale === 'cn' ? '/小时' : '/hr')}</span>
+                {isCounted(a.unit) && ADDON_UNITS[a.unit][locale === 'cn' ? 'cn' : 'en'].per}</span>
                     </li>
                   ))}
                 </ul>
