@@ -10,6 +10,11 @@
   --color-brand-soft: #c6f3dc;
   --color-brand-tint: #ddf6ea;
   --color-forest: #062a1c;
+  /* Forest shades for dark panels (e.g. the hostel bed map). */
+  --color-forest-950: #031a11;
+  --color-forest-800: #0b3a27;
+  --color-forest-700: #134a33;
+  --color-forest-600: #1f5c42;
   --color-ink: #04291b;
   --color-muted: #3d6152;
   --color-line: #d9ebe2;
@@ -32,8 +37,9 @@
 
   --radius-card: 28px;
   --shadow-card: 0 1px 2px rgb(4 41 27 / 0.04), 0 10px 30px rgb(4 41 27 / 0.07);
-  --color-hostel: #f5c400;
-  --color-hostel-soft: #fff6cc;
+  /* Staff hostel accent: same green as the rest of the site. */
+  --color-hostel: #17d982;
+  --color-hostel-soft: #ddf6ea;
   --shadow-pop: 0 16px 48px rgb(4 41 27 / 0.16);
 }
 

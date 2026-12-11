@@ -35,7 +35,7 @@ export async function generateMetadata({
   };
 }
 
-// Big black label on a yellow/white surface, like a hand-stuck sticker.
+// Big dark label on a green/white surface, like a hand-stuck sticker.
 function Tag({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
     <span className={`inline-block bg-ink px-2 py-0.5 text-sm font-bold text-white leading-snug ${className}`}>
@@ -76,7 +76,7 @@ export default async function HostelLandingPage({
 
   return (
     <div className="bg-white">
-      {/* Hero: black stage, yellow highlight, one booking bar */}
+      {/* Hero: dark stage, green highlight, one booking bar */}
       <section className="relative overflow-hidden bg-ink text-white">
         <div
           className="pointer-events-none absolute -right-24 -top-24 size-[28rem] rounded-full bg-hostel/20 blur-3xl"

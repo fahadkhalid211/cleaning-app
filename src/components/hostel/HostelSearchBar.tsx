@@ -12,7 +12,7 @@ const addDays = (s: string, n: number) => {
   return iso(d);
 };
 
-/** Big yellow "where / when / book" bar, in the spirit of city-hostel booking widgets. */
+/** Big green "where / when / book" bar, in the spirit of city-hostel booking widgets. */
 export function HostelSearchBar({ ctaLabel, locationLabel }: { ctaLabel: string; locationLabel: string }) {
   const router = useRouter();
   const { t, locale } = useI18n();

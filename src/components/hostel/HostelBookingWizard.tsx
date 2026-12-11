@@ -315,7 +315,7 @@ export function HostelBookingWizard() {
                     <span>{name}</span>
                     <span
                       className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-                        isActive ? 'bg-ink text-hostel' : 'bg-soft text-slate-600'
+                        isActive ? 'bg-ink text-hostel' : 'bg-soft text-muted'
                       }`}
                     >
                       {t.common.from} {formatMoney(room.basePriceNight)}
@@ -327,7 +327,7 @@ export function HostelBookingWizard() {
 
             {/* Graphical Bunk Bed Floorplan Selector */}
             {loadingBeds ? (
-              <div className="bg-slate-900 rounded-3xl p-16 text-center text-white">
+              <div className="bg-forest rounded-3xl p-16 text-center text-white">
                 <Spinner label={locale === 'cn' ? '正在刷新床位空闲状态...' : 'Updating bed availability for your dates…'} />
               </div>
             ) : currentRoom ? (
@@ -386,7 +386,7 @@ export function HostelBookingWizard() {
                           <label
                             key={addon.id}
                             className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition text-xs ${
-                              isChecked ? 'bg-amber-50/60 border-amber-300' : 'bg-white border-line hover:border-slate-300'
+                              isChecked ? 'bg-brand-tint border-brand' : 'bg-white border-line hover:border-ink/30'
                             }`}
                           >
                             <input
@@ -442,7 +442,7 @@ export function HostelBookingWizard() {
                 </div>
               ) : (
                 <div className="py-8 text-center text-muted text-xs space-y-2">
-                  <Bed className="size-8 mx-auto text-slate-300" />
+                  <Bed className="size-8 mx-auto text-line" />
                   <p className="font-semibold text-ink">
                     {locale === 'cn' ? '暂未选定床位' : 'No bed selected'}
                   </p>

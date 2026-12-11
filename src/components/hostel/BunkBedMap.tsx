@@ -170,14 +170,14 @@ export function BunkBedMap({ room, beds, selectedBedId, onSelectBed, nights }: B
             <span className="text-ink font-semibold text-[11px] sm:text-xs">{hb.legend.yourBed}</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="size-3 rounded bg-slate-200 border border-slate-300 inline-block" />
+            <span className="size-3 rounded bg-line border border-line inline-block" />
             <span className="text-muted text-[11px] sm:text-xs">{hb.legend.occupied}</span>
           </div>
         </div>
       </div>
 
       {/* Main Graphical Dorm Room Floorplan */}
-      <div className="relative bg-slate-900 text-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 lg:p-7 shadow-pop overflow-hidden border-2 sm:border-4 border-slate-800">
+      <div className="relative bg-forest text-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 lg:p-7 shadow-pop overflow-hidden border-2 sm:border-4 border-forest-800">
         {/* Subtle grid pattern background like architectural seat selector */}
         <div
           className="absolute inset-0 opacity-10 pointer-events-none"
@@ -196,7 +196,7 @@ export function BunkBedMap({ room, beds, selectedBedId, onSelectBed, nights }: B
                 <span className="text-[10px] sm:text-xs uppercase tracking-wider font-bold bg-brand text-ink px-2.5 py-0.5 rounded-full">
                   {locale === 'cn' ? `${room.floor} 层` : `Floor ${room.floor}`}
                 </span>
-                <span className="text-[10px] sm:text-xs uppercase tracking-wider font-semibold text-slate-400">
+                <span className="text-[10px] sm:text-xs uppercase tracking-wider font-semibold text-white/55">
                   {localizedRoomType}
                 </span>
               </div>
@@ -204,7 +204,7 @@ export function BunkBedMap({ room, beds, selectedBedId, onSelectBed, nights }: B
             </div>
 
             {/* Room Features Pills */}
-            <div className="flex items-center flex-wrap gap-1.5 text-[11px] text-slate-300">
+            <div className="flex items-center flex-wrap gap-1.5 text-[11px] text-white/70">
               <span className="inline-flex items-center gap-1 bg-white/10 px-2 py-0.5 rounded-md">
                 <Wind className="size-3 text-sky-400" /> {locale === 'cn' ? '智能温控空调' : 'A/C Climate'}
               </span>
@@ -212,15 +212,15 @@ export function BunkBedMap({ room, beds, selectedBedId, onSelectBed, nights }: B
                 <Wifi className="size-3 text-emerald-400" /> {locale === 'cn' ? '千兆高速Wi-Fi' : 'Free Gigabit'}
               </span>
               <span className="inline-flex items-center gap-1 bg-white/10 px-2 py-0.5 rounded-md">
-                <Lock className="size-3 text-amber-400" /> {locale === 'cn' ? '智能加密门卡' : 'Keycard Access'}
+                <Lock className="size-3 text-brand" /> {locale === 'cn' ? '智能加密门卡' : 'Keycard Access'}
               </span>
             </div>
           </div>
 
           {/* Top Wall Marker: Window Side */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs text-slate-400 border-b border-dashed border-white/20 pb-2.5 gap-1.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs text-white/55 border-b border-dashed border-white/20 pb-2.5 gap-1.5">
             <div className="flex items-center gap-1.5">
-              <Sun className="size-3.5 text-amber-400 shrink-0" />
+              <Sun className="size-3.5 text-brand shrink-0" />
               <span className="text-[11px] sm:text-xs">{hb.floorplan.windowsNote}</span>
             </div>
             <div className="flex items-center gap-2">
@@ -248,14 +248,14 @@ export function BunkBedMap({ room, beds, selectedBedId, onSelectBed, nights }: B
               return (
                 <div
                   key={groupName}
-                  className="bg-slate-800/90 rounded-xl p-3 sm:p-3.5 border border-slate-700/80 shadow-card flex flex-col gap-2.5 relative group/bunk transition-all duration-200 hover:border-slate-600 min-w-0"
+                  className="bg-forest-800/90 rounded-xl p-3 sm:p-3.5 border border-forest-700/80 shadow-card flex flex-col gap-2.5 relative group/bunk transition-all duration-200 hover:border-forest-600 min-w-0"
                 >
                   {/* Bunk Unit Structure Header */}
-                  <div className="flex items-center justify-between text-xs font-semibold text-slate-300 pb-2 border-b border-slate-700 min-w-0">
+                  <div className="flex items-center justify-between text-xs font-semibold text-white/70 pb-2 border-b border-forest-700 min-w-0">
                     <span className="flex items-center gap-1.5 text-xs truncate">
                       <Bed className="size-3.5 text-brand shrink-0" /> {localizedGroupName}
                     </span>
-                    <span className="text-[10px] text-slate-400 bg-slate-900/80 px-2 py-0.5 rounded-full shrink-0">
+                    <span className="text-[10px] text-white/55 bg-forest/80 px-2 py-0.5 rounded-full shrink-0">
                       {hb.podCard.doublePod}
                     </span>
                   </div>
@@ -276,11 +276,11 @@ export function BunkBedMap({ room, beds, selectedBedId, onSelectBed, nights }: B
 
                     {/* Physical Ladder/Staircase Separator */}
                     <div className="flex items-center justify-center gap-2 py-0.5">
-                      <div className="h-[1px] flex-1 bg-slate-700/80" />
-                      <span className="text-[9px] uppercase font-bold tracking-widest text-slate-400 flex items-center gap-1 bg-slate-900/90 px-2 py-0.5 rounded border border-slate-700/80">
+                      <div className="h-[1px] flex-1 bg-forest-700/80" />
+                      <span className="text-[9px] uppercase font-bold tracking-widest text-white/55 flex items-center gap-1 bg-forest/90 px-2 py-0.5 rounded border border-forest-700/80">
                         🪜 {locale === 'cn' ? '攀爬梯' : 'Ladder'}
                       </span>
-                      <div className="h-[1px] flex-1 bg-slate-700/80" />
+                      <div className="h-[1px] flex-1 bg-forest-700/80" />
                     </div>
 
                     {/* Bottom Bunk Card */}
@@ -301,17 +301,17 @@ export function BunkBedMap({ room, beds, selectedBedId, onSelectBed, nights }: B
           </div>
 
           {/* Bottom Wall Marker: Room Door & Lockers */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-slate-400 pt-3 border-t border-dashed border-white/20 gap-2.5">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-white/55 pt-3 border-t border-dashed border-white/20 gap-2.5">
             <div className="flex items-center flex-wrap gap-2">
-              <div className="px-2.5 py-1 bg-slate-800 rounded-lg border border-slate-700 flex items-center gap-1.5 text-white text-[11px]">
-                <span className="size-2 rounded-full bg-amber-400" />
+              <div className="px-2.5 py-1 bg-forest-800 rounded-lg border border-forest-700 flex items-center gap-1.5 text-white text-[11px]">
+                <span className="size-2 rounded-full bg-brand" />
                 <span>🚪 {hb.floorplan.doorEntry}</span>
               </div>
-              <div className="px-2.5 py-1 bg-slate-800 rounded-lg border border-slate-700 flex items-center gap-1.5 text-white text-[11px]">
+              <div className="px-2.5 py-1 bg-forest-800 rounded-lg border border-forest-700 flex items-center gap-1.5 text-white text-[11px]">
                 <span>🚿 {hb.floorplan.ensuiteNote}</span>
               </div>
             </div>
-            <div className="flex items-center gap-2 text-[11px] text-slate-400">
+            <div className="flex items-center gap-2 text-[11px] text-white/55">
               <span>🗄️ {locale === 'cn' ? '每张床位绑定专属独立储物柜' : 'Private Lockers Assigned to Beds'}</span>
             </div>
           </div>
@@ -335,7 +335,7 @@ export function BunkBedMap({ room, beds, selectedBedId, onSelectBed, nights }: B
               {formatBedBadge(activeBed.bedNumber)} —{' '}
               {activeBed.tier === 'top' ? hb.podCard.upper : hb.podCard.lower}
             </h4>
-            <p className="text-xs sm:text-sm text-slate-700">
+            <p className="text-xs sm:text-sm text-ink">
               {locale === 'cn' ? '配置：' : 'Includes: '}
               {activeBed.features
                 .map((f) => localizeBedFeature(f, locale))
@@ -410,8 +410,8 @@ function BedSlotCard({
         isSelected
           ? 'bg-hostel text-ink border-white shadow-pop scale-[1.01] ring-2 ring-hostel/50'
           : isOccupied
-          ? 'bg-slate-900/60 border-slate-700/60 text-slate-500 cursor-not-allowed'
-          : 'bg-slate-900/90 border-slate-700 text-slate-200 hover:border-emerald-400 hover:bg-slate-800 hover:shadow-card cursor-pointer'
+          ? 'bg-forest/60 border-forest-700/60 text-white/40 cursor-not-allowed'
+          : 'bg-forest/90 border-forest-700 text-white/85 hover:border-brand hover:bg-forest-800 hover:shadow-card cursor-pointer'
       }`}
       aria-label={`${badgeLabel}, ${bed.tier === 'top' ? hb.podCard.upper : hb.podCard.lower}, ${
         isOccupied
@@ -430,7 +430,7 @@ function BedSlotCard({
               isSelected
                 ? 'bg-ink text-hostel'
                 : isOccupied
-                ? 'bg-slate-800 text-slate-500'
+                ? 'bg-forest-800 text-white/50'
                 : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
             }`}
           >
@@ -438,7 +438,7 @@ function BedSlotCard({
           </span>
           <span
             className={`text-[10px] uppercase tracking-wider font-semibold truncate ${
-              isSelected ? 'text-ink/80' : 'text-slate-400'
+              isSelected ? 'text-ink/80' : 'text-white/55'
             }`}
           >
             {bed.tier === 'top' ? hb.podCard.upper : hb.podCard.lower}
@@ -452,7 +452,7 @@ function BedSlotCard({
               <Check className="size-2.5" strokeWidth={3} /> {hb.podCard.selectedLabel}
             </span>
           ) : isOccupied ? (
-            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500 bg-slate-800/90 px-2 py-0.5 rounded-full">
+            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-white/60 bg-forest-800/90 px-2 py-0.5 rounded-full">
               <Lock className="size-2.5" /> {hb.podCard.occupiedLabel}
             </span>
           ) : (
@@ -469,8 +469,8 @@ function BedSlotCard({
           isSelected
             ? 'bg-ink/10 border-ink/20'
             : isOccupied
-            ? 'bg-slate-950/40 border-slate-800'
-            : 'bg-slate-950/80 border-slate-800'
+            ? 'bg-forest-950/40 border-forest-800'
+            : 'bg-forest-950/80 border-forest-800'
         }`}
       >
         {/* Pillow & Headrest graphic */}
@@ -480,20 +480,20 @@ function BedSlotCard({
               isSelected
                 ? 'bg-white border-ink/30'
                 : isOccupied
-                ? 'bg-slate-800 border-slate-700'
-                : 'bg-slate-700 border-slate-600'
+                ? 'bg-forest-800 border-forest-700'
+                : 'bg-forest-700 border-forest-600'
             }`}
             title="Pillow / Headrest"
           />
           <div className="flex flex-col min-w-0 truncate">
             <span
               className={`text-[10px] sm:text-[11px] font-medium truncate ${
-                isSelected ? 'text-ink' : 'text-slate-300'
+                isSelected ? 'text-ink' : 'text-white/70'
               }`}
             >
               {bed.tier === 'top' ? hb.podCard.topSingle : hb.podCard.bottomSingle}
             </span>
-            <span className={`text-[9px] sm:text-[10px] ${isSelected ? 'text-ink/70' : 'text-slate-500'}`}>
+            <span className={`text-[9px] sm:text-[10px] ${isSelected ? 'text-ink/70' : 'text-white/45'}`}>
               {hb.podCard.dimensions}
             </span>
           </div>
