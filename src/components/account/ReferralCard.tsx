@@ -16,8 +16,11 @@ interface Summary {
   friends: { name: string; status: 'pending' | 'rewarded' | 'void'; joinedAt: string; rewardedAt: string | null }[];
 }
 
-/** "Give £10, get £10" card on the customer account page. */
-export function ReferralCard({ locale }: { locale: string }) {
+/**
+ * "Give £10, get £10" card, on the customer account page and the cleaner dashboard.
+ * Customers earn booking credit; cleaners (`cleaner`) earn money the office pays them.
+ */
+export function ReferralCard({ locale, cleaner = false }: { locale: string; cleaner?: boolean }) {
   const [s, setS] = useState<Summary | null>(null);
   const [copied, setCopied] = useState(false);
   const [origin, setOrigin] = useState(BRAND.url);
@@ -30,20 +33,22 @@ export function ReferralCard({ locale }: { locale: string }) {
   }, [s]);
 
   useEffect(() => {
-    api<Summary>('/api/referrals/me').then(
+    api<Summary>(cleaner ? '/api/cleaner/referrals' : '/api/referrals/me').then(
       (r) => {
         setOrigin(window.location.origin);
         setS(r);
       },
       () => {},
     );
-  }, []);
+  }, [cleaner]);
   if (!s) return null;
 
   const link = `${origin}/${locale}/r/${s.code}`;
   const give = formatMoneyShort(s.friendDiscount);
   const get = formatMoneyShort(s.referrerReward);
-  const message = cn
+  const message = cleaner
+    ? `I clean with ${BRAND.name}. Get ${give} off your first clean with my link: ${link}`
+    : cn
     ? `我在用 ${BRAND.name} 预约上门保洁，用我的链接首次保洁立减 ${give}：${link}`
     : `I use ${BRAND.name} for my cleaning. Get ${give} off your first clean with my link: ${link}`;
 
@@ -76,7 +81,9 @@ export function ReferralCard({ locale }: { locale: string }) {
             <p className="mt-1 text-muted">
               {cn
                 ? `好友通过您的链接预约，首次保洁立减 ${give}。首次保洁完成后，您将获得 ${get} 账户余额，下次预约自动抵扣。`
-                : `Friends get ${give} off their first clean with your link. Once their first clean is done, you get ${get} credit, taken off your next booking automatically.`}
+                : cleaner
+                  ? `Friends get ${give} off their first clean with your link. Once their first clean is done, you earn ${get}, paid to you by the office.`
+                  : `Friends get ${give} off their first clean with your link. Once their first clean is done, you get ${get} credit, taken off your next booking automatically.`}
             </p>
           </div>
         </div>
@@ -119,7 +126,7 @@ export function ReferralCard({ locale }: { locale: string }) {
 
       <div className="grid grid-cols-3 divide-x divide-line border-t border-line text-center">
         {[
-          { label: cn ? '可用余额' : 'Credit to use', value: formatMoney(s.balance) },
+          { label: cleaner ? 'Waiting to be paid' : cn ? '可用余额' : 'Credit to use', value: formatMoney(s.balance) },
           { label: cn ? '累计获得' : 'Earned so far', value: formatMoney(s.earned) },
           { label: cn ? '推荐好友' : 'Friends joined', value: String(s.friends.length) },
         ].map((x) => (

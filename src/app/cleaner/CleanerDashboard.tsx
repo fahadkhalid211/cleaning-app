@@ -7,6 +7,7 @@ import { api, ApiError } from '@/lib/api';
 import { formatDateLong, formatTimeRange } from '@/lib/dates';
 import { ACCESS_LABEL, type BookingStatus, type BookingView, type MeResponse } from '@/lib/types';
 import { DateBlock, StatusBadge } from '@/components/BookingBits';
+import { ReferralCard } from '@/components/account/ReferralCard';
 import { PortalShell } from '@/components/portal/PortalShell';
 import { StaffStays } from '@/components/hostel/StaffStays';
 import { MyAvailabilityCard } from '@/components/portal/AvailabilityEditor';
@@ -189,6 +190,8 @@ export function CleanerDashboard() {
             </Card>
           )}
         </section>
+
+        <ReferralCard locale="en" cleaner />
 
         <section className="mt-12">
           <MyAvailabilityCard />

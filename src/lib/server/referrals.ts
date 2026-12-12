@@ -2,14 +2,16 @@ import 'server-only';
 import { randomInt } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { REFERRAL } from '@/lib/config';
-import { audit } from './db';
+import { audit, transaction } from './db';
+import { HttpError } from './http';
 
 /*
- * Customer referrals.
- * - Every customer gets a code (made on first use). A friend who books with it gets
+ * Referrals, by customers and cleaners.
+ * - Every customer and cleaner gets a code (made on first use). A friend who books with it gets
  *   REFERRAL.friendDiscount off their first clean.
  * - When that friend's first clean is completed, the referrer gets REFERRAL.referrerReward
- *   as account credit, which comes off their next booking automatically.
+ *   in the credit ledger. For a customer that is account credit, which comes off their next
+ *   booking automatically. For a cleaner it is money owed, until admin marks it paid.
  * - Guards: no self-referral (same account, phone or address), one first-clean discount
  *   per household, new customers only, and a monthly cap on rewards per referrer.
  */
@@ -27,7 +29,7 @@ const normPhone = (p: string) => p.replace(/\D/g, '').slice(-10);
 const normStreet = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 const normPostcode = (p: string) => p.toUpperCase().replace(/\s/g, '');
 
-/** The customer's own code, created the first time it is needed. */
+/** The user's own code, created the first time it is needed. */
 export function getOrCreateCode(db: DatabaseSync, userId: number): string {
   const row = db.prepare('SELECT name, referral_code FROM users WHERE id = ?').get(userId) as
     | { name: string; referral_code: string | null }
@@ -57,7 +59,7 @@ export function findReferrer(db: DatabaseSync, code: string | null): Referrer | 
   if (!code) return null;
   return (
     (db
-      .prepare("SELECT id, name, phone FROM users WHERE referral_code = ? AND role = 'customer' AND active = 1")
+      .prepare("SELECT id, name, phone FROM users WHERE referral_code = ? AND role IN ('customer', 'cleaner') AND active = 1")
       .get(code) as Referrer | undefined) ?? null
   );
 }
@@ -268,7 +270,7 @@ export function listReferralsForAdmin(db: DatabaseSync) {
   const rows = db
     .prepare(
       `SELECT r.id, r.status, r.booking_ref AS bookingRef, r.note, r.created_at AS createdAt, r.rewarded_at AS rewardedAt,
-              a.id AS referrerId, a.name AS referrerName, a.email AS referrerEmail,
+              a.role AS referrerRole, a.id AS referrerId, a.name AS referrerName, a.email AS referrerEmail,
               f.id AS friendId, f.name AS friendName, f.email AS friendEmail
          FROM referrals r
          JOIN users a ON a.id = r.referrer_id
@@ -284,8 +286,33 @@ export function listReferralsForAdmin(db: DatabaseSync) {
          (SELECT COUNT(*) FROM referrals WHERE status = 'rewarded') AS rewarded,
          (SELECT COALESCE(SUM(amount), 0) FROM credit_ledger WHERE kind = 'referral_reward') AS rewardsPaid,
          (SELECT COALESCE(SUM(referral_discount), 0) FROM bookings WHERE status <> 'cancelled') AS friendDiscounts,
-         (SELECT COALESCE(SUM(amount), 0) FROM credit_ledger) AS creditOutstanding`,
+         (SELECT COALESCE(SUM(c.amount), 0) FROM credit_ledger c JOIN users u ON u.id = c.user_id WHERE u.role = 'customer') AS creditOutstanding`,
     )
     .get();
-  return { referrals: rows, totals, settings: REFERRAL };
+  const cleanersOwed = db
+    .prepare(
+      `SELECT u.id, u.name, ROUND(SUM(c.amount), 2) AS owed
+         FROM credit_ledger c JOIN users u ON u.id = c.user_id
+        WHERE u.role = 'cleaner' GROUP BY u.id HAVING owed > 0 ORDER BY u.name`,
+    )
+    .all();
+  return { referrals: rows, totals, cleanersOwed, settings: REFERRAL };
+}
+
+/**
+ * Clears what a cleaner is owed. The admin sends the amount they saw, so a double click or a
+ * reward that arrived in the meantime can't be marked paid by mistake.
+ */
+export function markCleanerRewardsPaid(adminId: number, cleanerId: unknown, amount: unknown) {
+  transaction((db) => {
+    const cleaner =
+      typeof cleanerId === 'number' && Number.isInteger(cleanerId)
+        ? (db.prepare("SELECT id FROM users WHERE id = ? AND role = 'cleaner'").get(cleanerId) as { id: number } | undefined)
+        : undefined;
+    if (!cleaner) throw new HttpError(404, 'Cleaner not found.');
+    const owed = creditBalance(db, cleaner.id);
+    if (owed <= 0 || amount !== owed) throw new HttpError(409, 'The amount owed has changed. Refresh and check it again.');
+    db.prepare("INSERT INTO credit_ledger (user_id, amount, kind, note) VALUES (?, ?, 'admin', 'Referral rewards paid')").run(cleaner.id, -owed);
+    audit(adminId, 'referral.paid', `cleaner ${cleaner.id} ${owed}`);
+  });
 }

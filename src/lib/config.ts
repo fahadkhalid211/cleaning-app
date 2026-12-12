@@ -9,11 +9,11 @@ export const BRAND = {
   url: 'https://hoodie.services',
 };
 
-/** Customer referral scheme: the friend gets money off their first clean, the referrer gets credit once it is done. */
+/** Referral scheme: the friend gets money off their first clean; the referrer gets credit (customer) or pay (cleaner) once it is done. */
 export const REFERRAL = {
   friendDiscount: 10,
   referrerReward: 10,
-  /** Most rewards one customer can earn in a calendar month. */
+  /** Most rewards one referrer can earn in a calendar month. */
   monthlyRewardCap: 10,
 };
 

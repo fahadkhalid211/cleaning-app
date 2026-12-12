@@ -797,6 +797,7 @@ interface ReferralRow {
   note: string;
   createdAt: string;
   rewardedAt: string | null;
+  referrerRole: 'customer' | 'cleaner';
   referrerName: string;
   referrerEmail: string;
   friendName: string;
@@ -806,20 +807,37 @@ interface ReferralRow {
 function Referrals({ call }: { call: Call }) {
   const [data, setData] = useState<{
     referrals: ReferralRow[];
+    cleanersOwed: { id: number; name: string; owed: number }[];
     totals: { referrals: number; pending: number; rewarded: number; rewardsPaid: number; friendDiscounts: number; creditOutstanding: number };
     settings: { friendDiscount: number; referrerReward: number; monthlyRewardCap: number };
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [payingId, setPayingId] = useState<number | null>(null);
+  const [payError, setPayError] = useState<string | null>(null);
   useEffect(() => {
     call<NonNullable<typeof data>>('/api/admin/referrals').then(setData, (e: ApiError) => setError(e.message));
   }, [call]);
+
+  async function markPaid(c: { id: number; name: string; owed: number }) {
+    if (!window.confirm(`Mark ${formatMoney(c.owed)} as paid to ${c.name}? This only records the payment, so pay them first.`)) return;
+    setPayingId(c.id);
+    setPayError(null);
+    try {
+      setData(await call<NonNullable<typeof data>>('/api/admin/referrals', { method: 'POST', body: { cleanerId: c.id, amount: c.owed } }));
+    } catch (e) {
+      setPayError((e as ApiError).message);
+    } finally {
+      setPayingId(null);
+    }
+  }
+
   if (error) return <Alert tone="error">{error}</Alert>;
   if (!data) return <Spinner />;
   const t = data.totals;
   const tiles = [
     { label: 'Friends referred', value: t.referrals },
     { label: 'Waiting for first clean', value: t.pending },
-    { label: 'Rewards paid', value: `${t.rewarded} · ${formatMoney(t.rewardsPaid)}` },
+    { label: 'Rewards earned', value: `${t.rewarded} · ${formatMoney(t.rewardsPaid)}` },
     { label: 'Friend discounts given', value: formatMoney(t.friendDiscounts) },
     { label: 'Unspent customer credit', value: formatMoney(t.creditOutstanding) },
   ];
@@ -833,8 +851,8 @@ function Referrals({ call }: { call: Call }) {
       <div>
         <h1 className="text-3xl font-semibold">Referrals</h1>
         <p className="mt-1 text-muted">
-          Friends get {formatMoney(data.settings.friendDiscount)} off their first clean. The customer who referred them gets{' '}
-          {formatMoney(data.settings.referrerReward)} credit when that clean is completed (up to {data.settings.monthlyRewardCap} rewards a month each).
+          Friends get {formatMoney(data.settings.friendDiscount)} off their first clean. Whoever referred them earns{' '}
+          {formatMoney(data.settings.referrerReward)} when that clean is completed: credit for customers, money to pay out for cleaners (up to {data.settings.monthlyRewardCap} rewards a month each).
         </p>
       </div>
       <ul className="grid grid-cols-2 lg:grid-cols-5 gap-4">
@@ -847,15 +865,33 @@ function Referrals({ call }: { call: Call }) {
           </li>
         ))}
       </ul>
+      {payError && <Alert tone="error">{payError}</Alert>}
+      {data.cleanersOwed.length > 0 && (
+        <Card>
+          <h2 className="px-5 pt-5 text-xl font-semibold">Cleaners to pay</h2>
+          <ul className="divide-y divide-line">
+            {data.cleanersOwed.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 p-5">
+                <span>
+                  <span className="font-semibold">{c.name}</span> <span className="text-muted">is owed {formatMoney(c.owed)}</span>
+                </span>
+                <Button size="sm" variant="secondary" loading={payingId === c.id} onClick={() => markPaid(c)}>
+                  Mark as paid
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       <Card>
         {data.referrals.length === 0 ? (
-          <p className="p-5 text-muted">No referrals yet. Customers find their link on their account page.</p>
+          <p className="p-5 text-muted">No referrals yet. Customers find their link on their account page, cleaners on their dashboard.</p>
         ) : (
           <ul className="divide-y divide-line">
             {data.referrals.map((r) => (
               <li key={r.id} className="grid gap-2 p-5 md:grid-cols-[1fr_1fr_auto] md:items-center">
                 <div>
-                  <p className="text-sm text-muted">Referred by</p>
+                  <p className="text-sm text-muted">Referred by{r.referrerRole === 'cleaner' ? ' (cleaner)' : ''}</p>
                   <p className="font-semibold">{r.referrerName}</p>
                   <p className="text-sm text-muted break-all">{r.referrerEmail}</p>
                 </div>
