@@ -37,6 +37,7 @@ export const cnDictionary: TranslationDictionary = {
     liveBunkSelector: '实时机舱式床位选择',
     questions: '常见问题',
     customerLogIn: '客户登录',
+    referAFriend: '推荐好友',
     menu: '导航菜单',
     closeMenu: '关闭菜单',
   },

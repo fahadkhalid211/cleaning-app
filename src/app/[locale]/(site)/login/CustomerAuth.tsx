@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { LoginForm, RegisterForm } from '@/components/auth/AuthForms';
 import { Card, cx } from '@/components/ui';
@@ -9,7 +10,7 @@ import { useI18n } from '@/lib/i18n';
 export function CustomerAuth() {
   const { t } = useI18n();
   const a = t.auth;
-  const [tab, setTab] = useState<'login' | 'register'>('login');
+  const [tab, setTab] = useState<'login' | 'register'>(useSearchParams().get('tab') === 'register' ? 'register' : 'login');
 
   return (
     <Card className="mx-auto max-w-md p-6 sm:p-8">

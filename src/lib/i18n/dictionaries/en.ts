@@ -37,6 +37,7 @@ export const enDictionary: TranslationDictionary = {
     liveBunkSelector: 'Live Bunk Selector',
     questions: 'Questions',
     customerLogIn: 'Customer log in',
+    referAFriend: 'Refer a friend',
     menu: 'Menu',
     closeMenu: 'Close menu',
   },

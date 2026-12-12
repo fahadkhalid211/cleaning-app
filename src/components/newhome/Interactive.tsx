@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, Check, CheckCheck, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CheckCheck } from 'lucide-react';
 import { BRAND } from '@/lib/config';
+import { LogoMark } from '@/components/site/Logo';
 import s from './newhome.module.css';
 import { HOME_COPY, type HomeLocale } from './copy';
 
@@ -168,9 +169,7 @@ export function ComparePhones({ locale }: { locale: HomeLocale }) {
         <div className={cx(phone, 'border-[var(--nh-forest)] bg-white')}>
           <StatusBar />
           <div className="flex items-center gap-2 border-b border-[var(--nh-line)] pb-3">
-            <span className="flex size-8 items-center justify-center rounded-full bg-[var(--nh-green)]">
-              <Sparkles className="size-4" aria-hidden />
-            </span>
+            <LogoMark size={34} />
             <div>
               <p className="text-sm font-semibold">{BRAND.name}</p>
               <p className="text-xs text-[var(--nh-green-deep)]">{t.brandSub}</p>

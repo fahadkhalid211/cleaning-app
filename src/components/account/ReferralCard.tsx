@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Gift, Mail, MessageCircle } from 'lucide-react';
 import { api } from '@/lib/api';
 import { BRAND, formatMoney, formatMoneyShort } from '@/lib/config';
@@ -22,10 +22,21 @@ export function ReferralCard({ locale }: { locale: string }) {
   const [copied, setCopied] = useState(false);
   const [origin, setOrigin] = useState(BRAND.url);
   const cn = locale === 'cn';
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  // The card loads after the page, so follow /account#refer links once it is there.
+  useEffect(() => {
+    if (s && window.location.hash === '#refer') cardRef.current?.scrollIntoView({ block: 'start' });
+  }, [s]);
 
   useEffect(() => {
-    setOrigin(window.location.origin);
-    api<Summary>('/api/referrals/me').then(setS, () => {});
+    api<Summary>('/api/referrals/me').then(
+      (r) => {
+        setOrigin(window.location.origin);
+        setS(r);
+      },
+      () => {},
+    );
   }, []);
   if (!s) return null;
 
@@ -54,7 +65,7 @@ export function ReferralCard({ locale }: { locale: string }) {
         : cn ? '不符合奖励条件' : 'Not eligible';
 
   return (
-    <Card className="mt-12 overflow-hidden">
+    <Card id="refer" ref={cardRef} className="mt-12 scroll-mt-24 overflow-hidden">
       <div className="bg-brand-tint p-6 sm:p-8">
         <div className="flex items-start gap-4">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white text-brand-strong">

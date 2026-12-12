@@ -5,16 +5,14 @@ import { BRAND } from '@/lib/config';
 import { useI18n } from '@/lib/i18n';
 
 /**
- * Hoodie mark: a capital H that draws itself in, then a dot pops into the space
- * above the crossbar and keeps a gentle pulse, with a light sheen sweeping the tile.
- * Pure SVG + CSS (see .hd-* in globals.css). Motion stops for reduced-motion users.
+ * Hoodie mark: a heavy slanted H, cut flat top and bottom, on a round green badge.
+ * One solid shape so it stays clear at favicon size (src/app/icon.svg uses the same path).
  */
-export function LogoMark({ size = 38, light = false }: { size?: number; light?: boolean }) {
+export function LogoMark({ size = 40 }: { size?: number }) {
   return (
-    <span className={light ? 'hd-mark hd-mark-light' : 'hd-mark'} style={{ width: size, height: size }} aria-hidden>
-      <svg viewBox="0 0 100 100" width={size} height={size}>
-        <path className="hd-h" pathLength={100} d="M33 26 V74 M67 26 V74 M33 56 H67" />
-        <circle className="hd-dot" cx="50" cy="37" r="7" />
+    <span className="hd-mark" style={{ width: size, height: size }} aria-hidden>
+      <svg viewBox="-49 -50 200 200" width={size} height={size}>
+        <path className="hd-h" d="M36 0H62L45.62 39H65.62L82 0H108L66 100H40L56.38 61H36.38L20 100H-6Z" />
       </svg>
     </span>
   );
@@ -30,7 +28,7 @@ export function Logo({ href, tone = 'dark' }: { href?: string; tone?: 'dark' | '
       className="hd-logo inline-flex items-center gap-2.5 font-display font-semibold text-[1.5rem] tracking-[-0.04em]"
       aria-label={`${BRAND.name} home`}
     >
-      <LogoMark light={tone === 'light'} />
+      <LogoMark />
       <span className={tone === 'light' ? 'text-white' : 'text-ink'}>{BRAND.name}</span>
     </Link>
   );

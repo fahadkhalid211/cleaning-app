@@ -35,6 +35,7 @@ export interface TranslationDictionary {
     liveBunkSelector: string;
     questions: string;
     customerLogIn: string;
+    referAFriend: string;
     menu: string;
     closeMenu: string;
   };

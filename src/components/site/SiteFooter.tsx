@@ -52,6 +52,7 @@ export function SiteFooter() {
           <FooterLink href={l('/#how-it-works')}>{t.common.howItWorks}</FooterLink>
           <FooterLink href={l('/#prices')}>{t.common.prices}</FooterLink>
           <FooterLink href={l('/#faq')}>{t.common.questions}</FooterLink>
+          <FooterLink href={l('/refer')}>{t.common.referAFriend}</FooterLink>
           <FooterLink href={l('/login')}>{t.common.customerLogIn}</FooterLink>
         </FooterCol>
 

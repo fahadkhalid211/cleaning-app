@@ -224,6 +224,11 @@ export function SiteHeader() {
                   </Link>
                 </li>
                 <li>
+                  <Link href={l('/refer')} className="block py-3.5 text-base font-medium">
+                    {t.common.referAFriend}
+                  </Link>
+                </li>
+                <li>
                   <Link href={l('/#business')} className="block py-3.5 text-base font-medium">
                     {t.common.forBusinesses}
                   </Link>
