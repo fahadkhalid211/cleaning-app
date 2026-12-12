@@ -5,20 +5,22 @@ import { BRAND } from '@/lib/config';
 import { useI18n } from '@/lib/i18n';
 
 /**
- * Hoodie mark: a heavy slanted H, cut flat top and bottom, on a round green badge, with a
- * small "just cleaned" sparkle in the open corner. The H is two stems and a bar so it can be
- * drawn in (`animate`); together they make the same shape as src/app/icon.svg.
+ * Hoodie mark: a heavy slanted H with soft corners on a round green badge. The right stem is
+ * cut short and a "just cleaned" sparkle finishes it. The pieces are separate so the H can be
+ * drawn in (`animate`). Keep the shapes the same as src/app/icon.svg.
  */
 export function LogoMark({ size = 40, animate = false }: { size?: number; animate?: boolean }) {
   return (
     <span className={animate ? 'hd-mark hd-animate' : 'hd-mark'} style={{ width: size, height: size }} aria-hidden>
-      <svg viewBox="-49 -50 200 200" width={size} height={size}>
+      <svg viewBox="0 0 200 200" width={size} height={size}>
         <g className="hd-h">
-          <path className="hd-stem-l" d="M36 0H62L20 100H-6Z" />
-          <path className="hd-bar" d="M40 39H71L62 61H31Z" />
-          <path className="hd-stem-r" d="M82 0H108L66 100H40Z" />
+          <g transform="matrix(1 0 -0.25 1 25 0)">
+            <rect className="hd-stem-l" x="47" y="46" width="32" height="108" rx="8" />
+            <rect className="hd-bar" x="70" y="89" width="52" height="27" />
+            <rect className="hd-stem-r" x="113" y="76" width="32" height="78" rx="8" />
+          </g>
         </g>
-        <path className="hd-spark" d="M108 55Q111.5 74.5 131 78Q111.5 81.5 108 101Q104.5 81.5 85 78Q104.5 74.5 108 55Z" />
+        <path className="hd-spark" d="M141 27Q144.5 46.5 164 50Q144.5 53.5 141 73Q137.5 53.5 118 50Q137.5 46.5 141 27Z" />
       </svg>
     </span>
   );
