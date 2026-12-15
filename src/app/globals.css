@@ -144,24 +144,15 @@ details > summary::-webkit-details-marker {
 }
 
 /*
- * Reveal, once per page load (about 1.2s): badge pops in, the stems are drawn from opposite
- * ends, the bar joins them, the sparkle lands and the name wipes in. Fill is `backwards`, so
+ * Reveal, once per page load (about 1.2s): badge pops in, the bolt is drawn from top to
+ * bottom and the name wipes in. Fill is `backwards`, so
  * the finished logo is the plain styles above and hover still works afterwards.
  */
 .hd-animate {
   animation: hd-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
 }
-.hd-animate .hd-stem-l {
-  animation: hd-draw-up 0.38s cubic-bezier(0.65, 0, 0.35, 1) 0.2s backwards;
-}
-.hd-animate .hd-stem-r {
-  animation: hd-draw-down 0.38s cubic-bezier(0.65, 0, 0.35, 1) 0.3s backwards;
-}
-.hd-animate .hd-bar {
-  animation: hd-draw-across 0.25s ease-out 0.58s backwards;
-}
-.hd-animate .hd-spark {
-  animation: hd-twinkle 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.75s backwards;
+.hd-animate .hd-bolt {
+  animation: hd-draw-down 0.45s cubic-bezier(0.65, 0, 0.35, 1) 0.25s backwards;
 }
 .hd-word {
   animation: hd-wipe 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.6s backwards;
