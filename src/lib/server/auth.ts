@@ -1,6 +1,6 @@
 import 'server-only';
 import { createHash, randomBytes } from 'node:crypto';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { getDb } from './db';
 import { HttpError } from './http';
 
@@ -41,9 +41,25 @@ export async function startSession(user: { id: number; role: Role }) {
   });
 }
 
+/** Mobile app login: same session table as the website, but the token is returned instead of set as a cookie. */
+export function startTokenSession(user: { id: number; role: Role }): string {
+  const token = randomBytes(32).toString('base64url');
+  const db = getDb();
+  db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
+  db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)').run(sha256(token), user.id, Date.now() + SESSION_TTL_MS[user.role]);
+  return token;
+}
+
+/** The session token: an "Authorization: Bearer" header (mobile app) or the website cookie. */
+async function readToken(): Promise<string | undefined> {
+  const auth = (await headers()).get('authorization');
+  if (auth && /^Bearer /i.test(auth)) return auth.slice(7).trim();
+  return (await cookies()).get(SESSION_COOKIE)?.value;
+}
+
 export async function endSession() {
   const jar = await cookies();
-  const token = jar.get(SESSION_COOKIE)?.value;
+  const token = await readToken();
   if (token) getDb().prepare('DELETE FROM sessions WHERE token_hash = ?').run(sha256(token));
   jar.delete(SESSION_COOKIE);
 }
@@ -53,7 +69,7 @@ export function endAllSessionsFor(userId: number) {
 }
 
 export async function getSessionUser(): Promise<SessionUser | null> {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const token = await readToken();
   if (!token || token.length > 100) return null;
   const row = getDb()
     .prepare(

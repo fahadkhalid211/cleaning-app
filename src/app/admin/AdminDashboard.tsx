@@ -387,18 +387,20 @@ function Bookings({ call }: { call: Call }) {
           </table>
         </Card>
       )}
-      <BookingModal key={open?.ref} booking={open} cleaners={cleaners} onClose={() => setOpen(null)} onPatch={patch} error={error} />
+      <BookingModal key={open?.ref} call={call} booking={open} cleaners={cleaners} onClose={() => setOpen(null)} onPatch={patch} error={error} />
     </div>
   );
 }
 
 function BookingModal({
+  call,
   booking: b,
   cleaners,
   onClose,
   onPatch,
   error,
 }: {
+  call: Call;
   booking: BookingView | null;
   cleaners: { id: number; name: string }[];
   onClose: () => void;
@@ -483,9 +485,76 @@ function BookingModal({
               </div>
             </div>
           </div>
+          <EvidencePanel call={call} bookingRef={b.ref} />
         </div>
       )}
     </Modal>
+  );
+}
+
+interface EvidenceItem {
+  id: number;
+  phase: 'before' | 'after';
+  kind: 'photo' | 'video';
+  capturedAt: string;
+  uploadedAt: string;
+  stampName: string;
+  stampEmail: string;
+  stampAddress: string;
+  device: string;
+  sha256: string;
+}
+
+/** Before/after photos and videos the cleaner captured in the staff app. Kept for good, for checking back. */
+function EvidencePanel({ call, bookingRef }: { call: Call; bookingRef: string }) {
+  const [items, setItems] = useState<EvidenceItem[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    call<{ media: EvidenceItem[] }>(`/api/admin/evidence?ref=${bookingRef}`)
+      .then((r) => setItems(r.media))
+      .catch((e: Error) => setError(e.message));
+  }, [call, bookingRef]);
+
+  const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'medium' });
+  return (
+    <section className="border-t border-line pt-4">
+      <h3 className="font-display font-semibold text-lg mb-1">Before and after evidence</h3>
+      <p className="text-muted text-[0.9rem] mb-3">Captured in the staff app and stamped with the cleaner, time and address. Viewing is logged.</p>
+      {error && <Alert tone="error">{error}</Alert>}
+      {!items && !error && <p className="text-muted">Loading…</p>}
+      {items && items.length === 0 && <p className="text-muted">Nothing has been uploaded for this booking.</p>}
+      {items && items.length > 0 &&
+        (['before', 'after'] as const).map((phase) => {
+          const list = items.filter((i) => i.phase === phase);
+          return (
+            <div key={phase} className="mb-4">
+              <p className="font-semibold capitalize mb-2">{phase} ({list.length})</p>
+              {list.length === 0 && <p className="text-muted text-[0.9rem]">None.</p>}
+              <div className="grid sm:grid-cols-2 gap-3">
+                {list.map((m) => (
+                  <figure key={m.id} className="rounded-xl border border-line overflow-hidden bg-white">
+                    {m.kind === 'photo' ? (
+                      <a href={`/api/admin/evidence/${m.id}`} target="_blank" rel="noreferrer">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={`/api/admin/evidence/${m.id}?thumb=1`} alt={`${phase} photo`} loading="lazy" className="w-full aspect-[4/3] object-cover bg-black/5" />
+                      </a>
+                    ) : (
+                      <video controls preload="none" src={`/api/admin/evidence/${m.id}`} className="w-full aspect-[4/3] bg-black" />
+                    )}
+                    <figcaption className="p-3 text-[0.85rem] leading-snug">
+                      <p className="font-semibold">{m.kind === 'photo' ? 'Photo' : 'Video'} · {when(m.capturedAt)}</p>
+                      <p>{m.stampName} · {m.stampEmail}</p>
+                      <p className="text-muted">{m.stampAddress} · {bookingRef}</p>
+                      <p className="text-muted">Uploaded {when(m.uploadedAt)}{m.device ? ` · ${m.device}` : ''}</p>
+                      <p className="text-muted break-all">SHA-256 {m.sha256.slice(0, 16)}…</p>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+    </section>
   );
 }
 

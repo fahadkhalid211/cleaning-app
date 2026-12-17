@@ -6,6 +6,7 @@ import { daysBetween, nowInBusinessTz } from '@/lib/dates';
 import { FREQUENCIES, quote, type Frequency, type Rooms } from '@/lib/pricing';
 import { ADDON_UNITS, addonLabel, isCounted, type AccessMethod, type BookingStatus, type BookingView, type Catalog } from '@/lib/types';
 import { audit, isUniqueViolation, transaction } from './db';
+import { assertEvidenceForCompletion } from './evidence';
 import { HttpError } from './http';
 import { assertBookableDate, candidateStarts, cleanerOffReason, isCleanerFree, pickCleaner } from './scheduling';
 import * as v from './validate';
@@ -392,7 +393,9 @@ export function advanceByCleaner(cleanerId: number, ref: unknown, to: unknown) {
     const next = CLEANER_FLOW[row.status];
     if (!next || next !== to) throw new HttpError(409, 'This job has already been updated. Refresh the page.');
     if (row.date !== nowInBusinessTz().date) throw new HttpError(409, 'You can only update jobs on the day of the clean.');
-    db.prepare("UPDATE bookings SET status = ?, updated_at = datetime('now') WHERE id = ?").run(next, row.id);
+    // A clean cannot be finished without before and after photos or video from the staff app.
+    if (next === 'completed') assertEvidenceForCompletion(db, row.id);
+    db.prepare("UPDATE bookings SET status = ?, updated_at = datetime('now'), started_at = CASE WHEN ? = 'in_progress' THEN ? ELSE started_at END WHERE id = ?").run(next, next, new Date().toISOString(), row.id);
     if (next === 'completed') rewardOnComplete(db, row);
     audit(cleanerId, 'job.status', `${row.ref} ${row.status} -> ${next}`);
   });

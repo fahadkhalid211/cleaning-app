@@ -222,6 +222,31 @@ CREATE TABLE IF NOT EXISTS hostel_bookings (
 );
 CREATE INDEX IF NOT EXISTS ix_hostel_bookings_bed ON hostel_bookings(bed_id, check_in, check_out, status);
 CREATE INDEX IF NOT EXISTS ix_hostel_bookings_customer ON hostel_bookings(customer_id);
+
+-- Before/after photos and videos captured by cleaners in the staff app. One row per file; the file
+-- itself lives on disk (see evidence.ts). Rows are never edited or deleted so there is always a
+-- history to check. The stamp_* columns are the server's own copy of what is printed on the media.
+CREATE TABLE IF NOT EXISTS job_media (
+  id            INTEGER PRIMARY KEY,
+  booking_id    INTEGER NOT NULL REFERENCES bookings(id),
+  booking_ref   TEXT NOT NULL,
+  user_id       INTEGER NOT NULL REFERENCES users(id),
+  phase         TEXT NOT NULL CHECK (phase IN ('before','after')),
+  kind          TEXT NOT NULL CHECK (kind IN ('photo','video')),
+  mime          TEXT NOT NULL,
+  size_bytes    INTEGER NOT NULL,
+  sha256        TEXT NOT NULL,
+  rel_path      TEXT NOT NULL,
+  captured_at   TEXT NOT NULL,
+  uploaded_at   TEXT NOT NULL DEFAULT (datetime('now')),
+  stamp_name    TEXT NOT NULL,
+  stamp_email   TEXT NOT NULL,
+  stamp_address TEXT NOT NULL,
+  device        TEXT NOT NULL DEFAULT '',
+  ip            TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS ix_job_media_booking ON job_media(booking_id, phase);
+CREATE INDEX IF NOT EXISTS ix_job_media_ref ON job_media(booking_ref);
 `;
 
 function migrate(db: DatabaseSync) {
@@ -245,6 +270,9 @@ function migrate(db: DatabaseSync) {
     }
     if (!colNames.has('credit_used')) {
       db.exec('ALTER TABLE bookings ADD COLUMN credit_used REAL NOT NULL DEFAULT 0;');
+    }
+    if (!colNames.has('started_at')) {
+      db.exec('ALTER TABLE bookings ADD COLUMN started_at TEXT;');
     }
     const userCols = new Set((db.prepare('PRAGMA table_info(users)').all() as { name: string }[]).map((c) => c.name));
     if (!userCols.has('referral_code')) {
