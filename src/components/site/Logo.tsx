@@ -13,7 +13,7 @@ export function LogoMark({ size = 40, animate = false }: { size?: number; animat
     <span className={animate ? 'hd-mark hd-animate' : 'hd-mark'} style={{ width: size, height: size }} aria-hidden>
       <svg viewBox="0 0 200 200" width={size} height={size}>
         <g className="hd-h">
-          <path className="hd-bolt" transform="translate(100 100) scale(.85) translate(-100 -100)" d="M80 34L142 34L120 80L158 80L68 166L90 110L44 110Z" />
+          <path className="hd-bolt" transform="translate(100 100) scale(.85) translate(-100 -100)" d="M76.1 42.1Q80 34 89 34L133 34Q142 34 138.1 42.1L123.9 71.9Q120 80 129 80L149 80Q158 80 151.5 86.2L74.5 159.8Q68 166 71.3 157.6L86.7 118.4Q90 110 81 110L53 110Q44 110 47.9 101.9Z" />
         </g>
       </svg>
     </span>
