@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/server/auth';
 import { getDb } from '@/lib/server/db';
 import { HttpError, clientIp, rateLimit, route } from '@/lib/server/http';
-import { listMedia, saveUpload, PHASES, type Kind, type Phase } from '@/lib/server/evidence';
+import { ALLOWED_TYPES, listMedia, saveUpload, PHASES, type Kind, type Phase } from '@/lib/server/evidence';
 
 type Ctx = { params: Promise<{ ref: string }> };
 
@@ -22,7 +22,7 @@ export const GET = route<Ctx>(async (_req, { params }) => {
 });
 
 /**
- * Upload one photo or video. The file is the raw request body (image/jpeg or video/mp4); the details
+ * Upload one photo or video. The file is the raw request body (image/jpeg, video/mp4 or video/webm); the details
  * travel in the query string. Name, email and address are taken from the account and the booking,
  * never from the request.
  */
@@ -38,7 +38,7 @@ export const POST = route<Ctx>(async (req, { params }) => {
   if (!PHASES.includes(phase)) throw new HttpError(400, 'Choose before or after.');
   if (kind !== 'photo' && kind !== 'video') throw new HttpError(400, 'Choose photo or video.');
   const type = (req.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
-  if (type !== (kind === 'photo' ? 'image/jpeg' : 'video/mp4')) throw new HttpError(415, 'Unsupported file type.');
+  if (!ALLOWED_TYPES[kind].includes(type)) throw new HttpError(415, 'Unsupported file type.');
   const capturedAt = new Date(q.get('capturedAt') ?? '');
   const len = Number(req.headers.get('content-length'));
 
@@ -47,6 +47,7 @@ export const POST = route<Ctx>(async (req, { params }) => {
     ref,
     phase,
     kind,
+    mime: type,
     capturedAt,
     device: req.headers.get('x-device') ?? '',
     ip: clientIp(req),

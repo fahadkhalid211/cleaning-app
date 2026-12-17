@@ -11,7 +11,10 @@ import { ReferralCard } from '@/components/account/ReferralCard';
 import { PortalShell } from '@/components/portal/PortalShell';
 import { StaffStays } from '@/components/hostel/StaffStays';
 import { MyAvailabilityCard } from '@/components/portal/AvailabilityEditor';
+import { JobEvidence } from '@/components/portal/JobEvidence';
 import { Alert, Button, Card, Spinner } from '@/components/ui';
+
+type Job = BookingView & { evidence?: { before: number; after: number } };
 
 const NEXT_ACTION: Partial<Record<BookingStatus, { to: BookingStatus; label: string; icon: typeof Car }>> = {
   confirmed: { to: 'on_the_way', label: "I'm on my way", icon: Car },
@@ -23,13 +26,13 @@ export function CleanerDashboard() {
   const router = useRouter();
   const params = useSearchParams();
   const [me, setMe] = useState<MeResponse['user']>(null);
-  const [data, setData] = useState<{ today: string; jobs: BookingView[] } | null>(null);
+  const [data, setData] = useState<{ today: string; jobs: Job[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyRef, setBusyRef] = useState<string | null>(null);
 
   const load = useCallback(
     () =>
-      Promise.all([api<MeResponse>('/api/auth/me'), api<{ today: string; jobs: BookingView[] }>('/api/cleaner/jobs')]).then(
+      Promise.all([api<MeResponse>('/api/auth/me'), api<{ today: string; jobs: Job[] }>('/api/cleaner/jobs')]).then(
         ([who, jobs]) => {
           setMe(who.user);
           setData(jobs);
@@ -47,7 +50,7 @@ export function CleanerDashboard() {
     load();
   }, [load]);
 
-  async function advance(job: BookingView, to: BookingStatus) {
+  async function advance(job: Job, to: BookingStatus) {
     setBusyRef(job.ref);
     try {
       await api(`/api/cleaner/jobs/${job.ref}`, { method: 'PATCH', body: { status: to } });
@@ -149,11 +152,30 @@ export function CleanerDashboard() {
                           )}
                       </p>
 
+                      {/* Only while the job is running; gone again once it is finished. */}
+                      {j.status === 'in_progress' && (
+                        <JobEvidence
+                          job={{ ref: j.ref, address: `${j.street}, ${j.city}, ${j.postcode}` }}
+                          user={{ name: me.name, email: me.email }}
+                          counts={j.evidence ?? { before: 0, after: 0 }}
+                          onChange={load}
+                        />
+                      )}
+
                       <div className="mt-5 flex flex-col sm:flex-row gap-3">
                         {action && (
-                          <Button size="lg" className="flex-1" onClick={() => advance(j, action.to)} loading={busyRef === j.ref}>
+                          <Button
+                            size="lg"
+                            className="flex-1"
+                            onClick={() => advance(j, action.to)}
+                            loading={busyRef === j.ref}
+                            disabled={action.to === 'completed' && !((j.evidence?.before ?? 0) > 0 && (j.evidence?.after ?? 0) > 0)}
+                          >
                             <action.icon className="size-5" aria-hidden /> {action.label}
                           </Button>
+                        )}
+                        {action?.to === 'completed' && !((j.evidence?.before ?? 0) > 0 && (j.evidence?.after ?? 0) > 0) && (
+                          <p className="text-muted self-center">Add a before and an after photo or video to finish.</p>
                         )}
                         <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full border-2 border-line bg-white px-6 font-semibold hover:border-ink/40">
                           <Navigation className="size-5" aria-hidden /> Directions

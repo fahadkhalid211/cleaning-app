@@ -28,8 +28,9 @@ const MAX_FUTURE_MS = 3 * 60 * 1000;
 const START_SKEW_MS = 3 * 60 * 1000;
 const MAX_FILES_PER_PHASE = 30;
 
-const MIME: Record<Kind, string> = { photo: 'image/jpeg', video: 'video/mp4' };
-const EXT: Record<Kind, string> = { photo: 'jpg', video: 'mp4' };
+/** Phones record MP4; browsers record MP4 (Safari) or WebM (Chrome, Firefox, Edge). */
+export const ALLOWED_TYPES: Record<Kind, readonly string[]> = { photo: ['image/jpeg'], video: ['video/mp4', 'video/webm'] };
+const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'video/mp4': 'mp4', 'video/webm': 'webm' };
 
 export function evidenceRoot(): string {
   if (process.env.EVIDENCE_DIR) return path.resolve(process.env.EVIDENCE_DIR);
@@ -117,8 +118,10 @@ export function mediaPath(row: MediaRow): string {
   return full;
 }
 
-function looksLike(kind: Kind, head: Buffer): boolean {
-  if (kind === 'photo') return head.length >= 3 && head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+function looksLike(mime: string, head: Buffer): boolean {
+  if (mime === 'image/jpeg') return head.length >= 3 && head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+  // WebM starts with the EBML marker 1A 45 DF A3.
+  if (mime === 'video/webm') return head.length >= 4 && head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3;
   // MP4 / MOV: 4 size bytes, then "ftyp".
   return head.length >= 8 && head.subarray(4, 8).toString('latin1') === 'ftyp';
 }
@@ -128,6 +131,7 @@ export interface UploadInput {
   ref: string;
   phase: Phase;
   kind: Kind;
+  mime: string;
   capturedAt: Date;
   device: string;
   ip: string;
@@ -157,11 +161,12 @@ export async function saveUpload(input: UploadInput): Promise<MediaView> {
   const existing = db.prepare('SELECT COUNT(*) AS n FROM job_media WHERE booking_id = ? AND phase = ?').get(booking.id, input.phase) as { n: number };
   if (existing.n >= MAX_FILES_PER_PHASE) throw new HttpError(409, 'You have added the maximum number of files for this part of the job.');
 
+  if (!ALLOWED_TYPES[input.kind].includes(input.mime)) throw new HttpError(415, 'Unsupported file type.');
   const limit = LIMITS[input.kind];
   if (input.contentLength !== null && input.contentLength > limit) throw new HttpError(413, 'That file is too large.');
   if (!input.body) throw new HttpError(400, 'No file received.');
 
-  const rel = path.join(booking.ref, `${input.phase}-${Date.now()}-${randomBytes(6).toString('hex')}.${EXT[input.kind]}`);
+  const rel = path.join(booking.ref, `${input.phase}-${Date.now()}-${randomBytes(6).toString('hex')}.${EXT[input.mime]}`);
   const full = path.join(evidenceRoot(), rel);
   fs.mkdirSync(path.dirname(full), { recursive: true });
 
@@ -181,7 +186,7 @@ export async function saveUpload(input: UploadInput): Promise<MediaView> {
   try {
     const { Readable } = await import('node:stream');
     await pipeline(Readable.fromWeb(input.body as import('node:stream/web').ReadableStream), watch, fs.createWriteStream(full, { flags: 'wx' }));
-    if (size === 0 || !looksLike(input.kind, head)) throw new HttpError(400, `That is not a valid ${input.kind === 'photo' ? 'photo' : 'video'} file.`);
+    if (size === 0 || !looksLike(input.mime, head)) throw new HttpError(400, `That is not a valid ${input.kind === 'photo' ? 'photo' : 'video'} file.`);
   } catch (err) {
     fs.rm(full, { force: true }, () => {});
     if (err instanceof HttpError) throw err;
@@ -196,7 +201,7 @@ export async function saveUpload(input: UploadInput): Promise<MediaView> {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
-      booking.id, booking.ref, input.cleaner.id, input.phase, input.kind, MIME[input.kind], size, hash.digest('hex'), rel,
+      booking.id, booking.ref, input.cleaner.id, input.phase, input.kind, input.mime, size, hash.digest('hex'), rel,
       input.capturedAt.toISOString(), input.cleaner.name, input.cleaner.email, address, input.device.slice(0, 120), input.ip.slice(0, 64),
     );
   audit(input.cleaner.id, 'job.media', `${booking.ref} ${input.phase} ${input.kind} #${info.lastInsertRowid}`);

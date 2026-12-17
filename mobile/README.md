@@ -16,6 +16,7 @@ before/after photos and video that a job needs before it can be finished.
   (taken from the account and booking, not from the phone).
 - **Finishing:** the server will not let a job be finished until it has at least one *before* and one *after*
   photo or video, whether the cleaner uses the app or the website.
+- **Website:** the cleaner portal (`/cleaner`) has the same area, using the browser's live camera. Same rules: only while a job is in progress, no file picker, stamped photos, and the job can't be finished without before and after files. Browsers record WebM or MP4 video; the server accepts both.
 - **History:** admins see everything under Admin → Cleaning bookings → Manage → "Before and after evidence".
   Files are never deleted by the app or the website.
 

@@ -23,7 +23,7 @@ export const GET = route<{ params: Promise<{ id: string }> }>(async (req, { para
     'Accept-Ranges': 'bytes',
     'X-Content-Type-Options': 'nosniff',
     'Cache-Control': 'private, no-store',
-    'Content-Disposition': `inline; filename="${row.booking_ref}-${row.phase}-${row.id}.${row.kind === 'photo' ? 'jpg' : 'mp4'}"`,
+    'Content-Disposition': `inline; filename="${row.booking_ref}-${row.phase}-${row.id}.${row.mime === 'image/jpeg' ? 'jpg' : row.mime === 'video/webm' ? 'webm' : 'mp4'}"`,
   };
   if (!new URL(req.url).searchParams.has('thumb')) audit(admin.id, 'evidence.view', `${row.booking_ref} #${row.id}`);
 
