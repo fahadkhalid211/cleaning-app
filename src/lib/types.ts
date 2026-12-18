@@ -113,6 +113,8 @@ export interface BookingView {
   paypalOrderId?: string | null;
   createdAt: string;
   canChange: boolean;
+  /** Admin only: money was received through PayPal (not just marked as paid by hand). */
+  paidOnline?: boolean;
   cleaner: { id: number; name: string; phone?: string } | null;
   customer?: { id: number; name: string; phone: string; email?: string };
 }
@@ -191,6 +193,13 @@ export interface HostelBookingView {
   createdAt: string;
 }
 
+
+/** Dates customers can book: first to last, on these weekdays (0 = Sunday). */
+export interface BookableWindow {
+  first: string;
+  last: string;
+  weekdays: number[];
+}
 
 /** A cleaner's weekly hours and upcoming days off (minutes after midnight, weekday 0 = Sunday). */
 export interface CleanerAvailability {

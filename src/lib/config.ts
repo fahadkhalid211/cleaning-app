@@ -48,8 +48,10 @@ export const SCHEDULE = {
   bufferMin: 30,
   /** How far ahead customers can book. */
   horizonDays: 60,
-  /** Days of week we work (0 = Sunday). */
+  /** Days every cleaner works unless they change their hours (0 = Sunday). */
   workingDays: [1, 2, 3, 4, 5, 6],
+  /** Days a cleaner can opt in to. Customers can only book them when a cleaner works them. */
+  optionalDays: [0],
   /** Customers can cancel or move a booking until this many hours before it starts. */
   changeCutoffHours: 24,
 };

@@ -58,7 +58,7 @@ export function AvailabilityEditor({
   const b = base.business;
   const times: number[] = [];
   for (let t = b.dayStartMin; t <= b.dayEndMin; t += b.stepMin) times.push(t);
-  // Monday first; only days the business is open.
+  // Monday first; only days cleaners can choose.
   const shownDays = [1, 2, 3, 4, 5, 6, 0].filter((d) => b.workingDays.includes(d));
   const you = who === 'you';
 
@@ -101,7 +101,7 @@ export function AvailabilityEditor({
       <div>
         <h3 className="text-xl font-semibold">Working hours</h3>
         <p className="mt-1 text-muted">
-          {you ? 'New jobs are only given to you' : `New jobs only go to ${who}`} inside these hours. Untick a day to take it off every week.
+          {you ? 'New jobs are only given to you' : `New jobs only go to ${who}`} inside these hours. Untick a day to take it off every week. Sunday is off unless you tick it.
         </p>
         <ul className="mt-4 divide-y divide-line rounded-2xl ring-1 ring-line bg-white">
           {shownDays.map((wd) => {

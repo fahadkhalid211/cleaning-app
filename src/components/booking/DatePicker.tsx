@@ -2,9 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { CalendarDays, Clock } from 'lucide-react';
-import { SCHEDULE } from '@/lib/config';
 import { addDays, dayOfWeek, daysBetween, formatDateLong, formatDateShort, formatTime } from '@/lib/dates';
-import type { Slot } from '@/lib/types';
+import type { BookableWindow, Slot } from '@/lib/types';
 import { Alert, cx, Spinner } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
 
@@ -21,7 +20,7 @@ export function DateTimePicker({
   onDate,
   onTime,
 }: {
-  window: { first: string; last: string };
+  window: BookableWindow;
   date: string | null;
   startMin: number | null;
   slots: Slot[] | null;
@@ -38,10 +37,11 @@ export function DateTimePicker({
     const total = daysBetween(win.first, win.last);
     for (let i = 0; i <= total; i++) {
       const d = addDays(win.first, i);
-      if (SCHEDULE.workingDays.includes(dayOfWeek(d))) out.push(d);
+      if (win.weekdays.includes(dayOfWeek(d))) out.push(d);
     }
     return out;
-  }, [win.first, win.last]);
+  }, [win.first, win.last, win.weekdays]);
+  const sundays = win.weekdays.includes(0);
 
   const anyFree = slots?.some((s) => s.available);
 
@@ -54,8 +54,8 @@ export function DateTimePicker({
         </legend>
         <p className="text-muted mb-4">
           {locale === 'cn'
-            ? '我们周一至周六为您服务。最早可预约明天上门。'
-            : 'We clean Monday to Saturday. The earliest you can book is tomorrow.'}
+            ? `我们${sundays ? '每天' : '周一至周六'}为您服务。最早可预约明天上门。`
+            : `We clean ${sundays ? 'every day, with fewer cleaners on Sundays' : 'Monday to Saturday'}. The earliest you can book is tomorrow.`}
         </p>
         <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
           {days.slice(0, shown).map((d) => {

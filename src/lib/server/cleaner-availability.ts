@@ -5,7 +5,7 @@ import { addDays, isValidDate, nowInBusinessTz } from '@/lib/dates';
 import type { CleanerAvailability, AvailabilitySaveResult } from '@/lib/types';
 import { audit, transaction } from './db';
 import { HttpError } from './http';
-import { cleanerOffReason, pickCleaner } from './scheduling';
+import { cleanerOffReason, pickCleaner, POSSIBLE_DAYS } from './scheduling';
 import * as v from './validate';
 
 /*
@@ -27,9 +27,8 @@ export function getAvailability(db: DatabaseSync, cleanerId: number): CleanerAva
   const byDay = new Map(rows.map((r) => [r.weekday, r]));
   const days = [0, 1, 2, 3, 4, 5, 6].map((weekday) => {
     const r = byDay.get(weekday);
-    const businessDay = SCHEDULE.workingDays.includes(weekday);
-    if (!custom) return { weekday, working: businessDay, start: SCHEDULE.dayStartMin, end: SCHEDULE.dayEndMin };
-    const working = !!r && r.e > r.s && businessDay;
+    if (!custom) return { weekday, working: SCHEDULE.workingDays.includes(weekday), start: SCHEDULE.dayStartMin, end: SCHEDULE.dayEndMin };
+    const working = !!r && r.e > r.s && POSSIBLE_DAYS.includes(weekday);
     return { weekday, working, start: working ? r!.s : SCHEDULE.dayStartMin, end: working ? r!.e : SCHEDULE.dayEndMin };
   });
   const today = nowInBusinessTz().date;
@@ -40,7 +39,7 @@ export function getAvailability(db: DatabaseSync, cleanerId: number): CleanerAva
     custom,
     days,
     timeOff,
-    business: { dayStartMin: SCHEDULE.dayStartMin, dayEndMin: SCHEDULE.dayEndMin, workingDays: [...SCHEDULE.workingDays], stepMin: STEP },
+    business: { dayStartMin: SCHEDULE.dayStartMin, dayEndMin: SCHEDULE.dayEndMin, workingDays: [...POSSIBLE_DAYS], stepMin: STEP },
   };
 }
 
@@ -51,7 +50,7 @@ function parseDays(raw: unknown) {
     const weekday = v.int(d?.weekday, 'days', 'Day', 0, 6);
     if (seen.has(weekday)) throw new HttpError(400, 'Each day can only appear once.', 'days');
     seen.add(weekday);
-    const working = d.working === true && SCHEDULE.workingDays.includes(weekday);
+    const working = d.working === true && POSSIBLE_DAYS.includes(weekday);
     if (!working) return { weekday, start: 0, end: 0 };
     const start = v.int(d.start, 'days', 'Start time', SCHEDULE.dayStartMin, SCHEDULE.dayEndMin);
     const end = v.int(d.end, 'days', 'Finish time', SCHEDULE.dayStartMin, SCHEDULE.dayEndMin);

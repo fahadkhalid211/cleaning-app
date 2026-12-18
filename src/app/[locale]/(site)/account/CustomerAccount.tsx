@@ -17,7 +17,7 @@ import { api, ApiError } from '@/lib/api';
 import { BRAND, formatMoney, SCHEDULE } from '@/lib/config';
 import { formatDateLong, formatTimeRange } from '@/lib/dates';
 import { FREQUENCIES } from '@/lib/pricing';
-import type { BookingView, MeResponse, Slot } from '@/lib/types';
+import type { BookableWindow, BookingView, MeResponse, Slot } from '@/lib/types';
 import { DateBlock, StatusBadge } from '@/components/BookingBits';
 import { DateTimePicker } from '@/components/booking/DatePicker';
 import { Alert, Button, ButtonLink, Card, Modal, Spinner } from '@/components/ui';
@@ -436,7 +436,7 @@ function MoveDialog({
   onClose: () => void;
   onDone: (msg: string) => void;
 }) {
-  const [win, setWin] = useState<{ first: string; last: string } | null>(null);
+  const [win, setWin] = useState<BookableWindow | null>(null);
   const [date, setDate] = useState<string | null>(null);
   const [startMin, setStartMin] = useState<number | null>(null);
   const [refresh, setRefresh] = useState(0);
@@ -448,7 +448,7 @@ function MoveDialog({
   const slots = slotState && slotState.key === slotKey ? slotState.slots : null;
 
   useEffect(() => {
-    if (booking && !win) api<{ bookable: { first: string; last: string } }>('/api/catalog').then((c) => setWin(c.bookable), () => {});
+    if (booking && !win) api<{ bookable: BookableWindow }>('/api/catalog').then((c) => setWin(c.bookable), () => {});
   }, [booking, win]);
 
   useEffect(() => {

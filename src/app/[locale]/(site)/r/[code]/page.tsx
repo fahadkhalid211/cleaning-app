@@ -6,6 +6,7 @@ import { BadgeCheck, CalendarCheck, Gift, ShieldCheck } from 'lucide-react';
 import { formatMoneyShort, REFERRAL } from '@/lib/config';
 import { getDb } from '@/lib/server/db';
 import { findReferrer, normalizeCode } from '@/lib/server/referrals';
+import { ReferralClick } from '@/components/account/ReferralClick';
 import { buttonClass } from '@/components/styles';
 
 export const metadata: Metadata = {
@@ -49,6 +50,7 @@ async function Invite({ params }: Props) {
       </span>
       {referrer ? (
         <>
+          <ReferralClick code={code!} />
           <h1 className="mt-6 text-4xl sm:text-5xl font-bold tracking-tight">
             {cn ? `${firstName} 送您首次保洁立减 ${amount}` : `${firstName} gave you ${amount} off your first clean`}
           </h1>

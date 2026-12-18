@@ -27,13 +27,31 @@ export function bookableWindow() {
   return { first: addDays(today, 1), last: addDays(today, SCHEDULE.horizonDays) };
 }
 
+/** Every weekday a cleaner may work: the normal days plus the opt-in ones. */
+export const POSSIBLE_DAYS: readonly number[] = [...SCHEDULE.workingDays, ...SCHEDULE.optionalDays];
+
+/** Weekdays to offer customers: the normal days, plus opt-in days at least one active cleaner works. */
+export function openWeekdays(db: DatabaseSync): number[] {
+  const chosen = new Set(
+    (
+      db
+        .prepare(
+          `SELECT DISTINCT h.weekday AS d FROM cleaner_hours h JOIN users u ON u.id = h.cleaner_id
+            WHERE u.role = 'cleaner' AND u.active = 1 AND h.end_min > h.start_min`,
+        )
+        .all() as { d: number }[]
+    ).map((r) => r.d),
+  );
+  return [...SCHEDULE.workingDays, ...SCHEDULE.optionalDays.filter((d) => chosen.has(d))];
+}
+
 /** Throws a friendly error if customers can't book on this date. */
 export function assertBookableDate(date: unknown): asserts date is string {
   if (!isValidDate(date)) throw new HttpError(400, 'Please choose a date.', 'date');
   const { first, last } = bookableWindow();
   if (daysBetween(first, date) < 0) throw new HttpError(400, 'The earliest you can book is tomorrow.', 'date');
   if (daysBetween(date, last) < 0) throw new HttpError(400, `You can book up to ${SCHEDULE.horizonDays} days ahead.`, 'date');
-  if (!SCHEDULE.workingDays.includes(dayOfWeek(date))) throw new HttpError(400, 'We are closed on that day. Please choose another date.', 'date');
+  if (!POSSIBLE_DAYS.includes(dayOfWeek(date))) throw new HttpError(400, 'We are closed on that day. Please choose another date.', 'date');
 }
 
 export function candidateStarts(durationMin: number): number[] {
@@ -51,11 +69,12 @@ export type WorkWindow = { start: number; end: number } | null;
 
 /**
  * Each cleaner's working window for a date. No saved hours = full business hours on
- * business days. Saved hours are clamped to business hours. Time off wins over everything.
+ * normal working days; opt-in days (Sunday) only count once a cleaner has chosen them. Saved hours are clamped to business hours. Time off wins over everything.
  */
 export function workWindows(db: DatabaseSync, date: string, cleanerIds: number[]): Map<number, WorkWindow> {
   const weekday = dayOfWeek(date);
-  const businessDay = SCHEDULE.workingDays.includes(weekday);
+  const possible = POSSIBLE_DAYS.includes(weekday);
+  const normalDay = SCHEDULE.workingDays.includes(weekday);
   const custom = new Set(
     (db.prepare('SELECT DISTINCT cleaner_id AS id FROM cleaner_hours').all() as { id: number }[]).map((r) => r.id),
   );
@@ -75,12 +94,12 @@ export function workWindows(db: DatabaseSync, date: string, cleanerIds: number[]
   );
   const out = new Map<number, WorkWindow>();
   for (const id of cleanerIds) {
-    if (!businessDay || off.has(id)) {
+    if (!possible || off.has(id)) {
       out.set(id, null);
       continue;
     }
     if (!custom.has(id)) {
-      out.set(id, { start: SCHEDULE.dayStartMin, end: SCHEDULE.dayEndMin });
+      out.set(id, normalDay ? { start: SCHEDULE.dayStartMin, end: SCHEDULE.dayEndMin } : null);
       continue;
     }
     const h = hours.get(id);

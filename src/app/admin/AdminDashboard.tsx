@@ -409,6 +409,16 @@ function BookingModal({
 }) {
   const [cleanerId, setCleanerId] = useState(String(b?.cleaner?.id ?? ''));
   const [status, setStatus] = useState<BookingStatus>(b?.status ?? 'confirmed');
+  // Undoing "paid" on a booking with a PayPal deposit goes back to the deposit, not to nothing.
+  const depositKept = !!b && b.paymentStatus === 'paid' && !!b.paidOnline && (b.depositAmount ?? 0) + 0.005 < b.total;
+
+  function markUnpaid() {
+    if (!b) return;
+    const online = b.paidOnline && !depositKept;
+    if (online && !window.confirm(`${b.ref} was paid online by PayPal. Mark it unpaid only if you have refunded it: the customer will be asked to pay again.`)) return;
+    onPatch(b.ref, { paymentStatus: 'unpaid' }, depositKept ? `${b.ref}: back to deposit paid.` : `${b.ref}: marked as unpaid.`);
+  }
+
   return (
     <Modal open={!!b} onClose={onClose} title={b ? `Booking ${b.ref}` : ''} wide>
       {b && (
@@ -440,7 +450,9 @@ function BookingModal({
               label="Payment"
               value={
                 b.paymentStatus === 'paid'
-                  ? `Fully Paid (${formatMoney(b.total)})`
+                  ? depositKept
+                    ? `${formatMoney(b.depositAmount ?? 0)} paid online, the rest marked as paid by the office`
+                    : `${b.paidOnline ? 'Paid online' : b.total > 0 ? 'Marked as paid by the office' : 'Nothing to pay'} (${formatMoney(b.total)})`
                   : b.paymentStatus === 'deposit_paid'
                   ? `Deposit Paid: ${formatMoney(b.depositAmount || 0)} · Balance: ${formatMoney(b.total - (b.depositAmount || 0))}`
                   : 'Unpaid / Pending'
@@ -485,6 +497,24 @@ function BookingModal({
               </div>
             </div>
           </div>
+          {b.total > 0 && (
+            <div className="border-t border-line pt-5">
+              <p className="font-semibold mb-1.5">Payment</p>
+              <div className="flex flex-wrap gap-2">
+                {b.paymentStatus !== 'paid' && (
+                  <Button size="sm" variant="secondary" onClick={() => onPatch(b.ref, { paymentStatus: 'paid' }, `${b.ref}: marked as paid.`)}>
+                    Mark as paid
+                  </Button>
+                )}
+                {(b.paymentStatus === 'paid' || b.paymentStatus === 'deposit_paid') && (
+                  <Button size="sm" variant="secondary" onClick={markUnpaid}>
+                    {depositKept ? 'Undo: back to deposit paid' : 'Mark as unpaid'}
+                  </Button>
+                )}
+              </div>
+              <p className="mt-1.5 text-[0.9rem] text-muted">For cash, bank transfer or refunds. This only updates the record: no money is taken or sent back.</p>
+            </div>
+          )}
           <EvidencePanel call={call} bookingRef={b.ref} />
         </div>
       )}
@@ -877,7 +907,8 @@ function Referrals({ call }: { call: Call }) {
   const [data, setData] = useState<{
     referrals: ReferralRow[];
     cleanersOwed: { id: number; name: string; owed: number }[];
-    totals: { referrals: number; pending: number; rewarded: number; rewardsPaid: number; friendDiscounts: number; creditOutstanding: number };
+    links: { id: number; name: string; role: 'customer' | 'cleaner'; code: string; clicks: number; joined: number; rewarded: number }[];
+    totals: { clicks: number; referrals: number; pending: number; rewarded: number; rewardsPaid: number; friendDiscounts: number; creditOutstanding: number };
     settings: { friendDiscount: number; referrerReward: number; monthlyRewardCap: number };
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -904,6 +935,7 @@ function Referrals({ call }: { call: Call }) {
   if (!data) return <Spinner />;
   const t = data.totals;
   const tiles = [
+    { label: 'Link clicks', value: t.clicks },
     { label: 'Friends referred', value: t.referrals },
     { label: 'Waiting for first clean', value: t.pending },
     { label: 'Rewards earned', value: `${t.rewarded} · ${formatMoney(t.rewardsPaid)}` },
@@ -924,7 +956,7 @@ function Referrals({ call }: { call: Call }) {
           {formatMoney(data.settings.referrerReward)} when that clean is completed: credit for customers, money to pay out for cleaners (up to {data.settings.monthlyRewardCap} rewards a month each).
         </p>
       </div>
-      <ul className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <ul className="grid grid-cols-2 lg:grid-cols-3 gap-4">
         {tiles.map((x) => (
           <li key={x.label}>
             <Card className="p-5">
@@ -950,6 +982,34 @@ function Referrals({ call }: { call: Call }) {
               </li>
             ))}
           </ul>
+        </Card>
+      )}
+      {data.links.length > 0 && (
+        <Card className="overflow-x-auto">
+          <h2 className="px-5 pt-5 text-xl font-semibold">Link clicks by person</h2>
+          <table className="mt-3 w-full text-left">
+            <thead className="bg-soft text-muted text-[0.9rem]">
+              <tr>
+                <th className="px-5 py-3 font-semibold">Name</th>
+                <th className="px-5 py-3 font-semibold text-right">Clicks</th>
+                <th className="px-5 py-3 font-semibold text-right">Joined</th>
+                <th className="px-5 py-3 font-semibold text-right">Rewarded</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {data.links.map((x) => (
+                <tr key={x.id}>
+                  <td className="px-5 py-3">
+                    <span className="font-semibold">{x.name}</span>
+                    <span className="text-muted"> · {x.role === 'cleaner' ? 'Cleaner' : 'Customer'} · {x.code}</span>
+                  </td>
+                  <td className="px-5 py-3 text-right tabular-nums">{x.clicks}</td>
+                  <td className="px-5 py-3 text-right tabular-nums">{x.joined}</td>
+                  <td className="px-5 py-3 text-right tabular-nums">{x.rewarded}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </Card>
       )}
       <Card>

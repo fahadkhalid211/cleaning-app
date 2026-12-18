@@ -9,6 +9,7 @@ import { Badge, Card } from '@/components/ui';
 
 interface Summary {
   code: string;
+  clicks: number;
   balance: number;
   earned: number;
   friendDiscount: number;
@@ -124,13 +125,14 @@ export function ReferralCard({ locale, cleaner = false }: { locale: string; clea
         </div>
       </div>
 
-      <div className="grid grid-cols-3 divide-x divide-line border-t border-line text-center">
+      <div className="grid grid-cols-2 gap-px border-t border-line bg-line text-center sm:grid-cols-4">
         {[
+          { label: cn ? '链接点击' : 'Link clicks', value: String(s.clicks) },
+          { label: cn ? '推荐好友' : 'Friends joined', value: String(s.friends.length) },
           { label: cleaner ? 'Waiting to be paid' : cn ? '可用余额' : 'Credit to use', value: formatMoney(s.balance) },
           { label: cn ? '累计获得' : 'Earned so far', value: formatMoney(s.earned) },
-          { label: cn ? '推荐好友' : 'Friends joined', value: String(s.friends.length) },
         ].map((x) => (
-          <div key={x.label} className="p-4">
+          <div key={x.label} className="bg-white p-4">
             <p className="text-2xl font-semibold tabular-nums">{x.value}</p>
             <p className="text-sm text-muted">{x.label}</p>
           </div>

@@ -230,6 +230,7 @@ interface BookingRow {
   deposit_amount?: number;
   payment_status?: string;
   paypal_order_id?: string | null;
+  paypal_capture_id?: string | null;
   referral_discount?: number;
   credit_used?: number;
   created_at: string;
@@ -289,7 +290,10 @@ function toView(r: BookingRow, audience: Audience): BookingView {
     canChange: audience === 'customer' ? changeable(r) : false,
     cleaner: { id: r.cleaner_id, name: audience === 'customer' ? r.cleaner_name.split(' ')[0] : r.cleaner_name },
   };
-  if (audience === 'admin') view.cleaner!.phone = r.cleaner_phone;
+  if (audience === 'admin') {
+    view.cleaner!.phone = r.cleaner_phone;
+    view.paidOnline = !!r.paypal_capture_id;
+  }
   if (audience !== 'customer') view.customer = { id: r.customer_id, name: r.customer_name, phone: r.customer_phone };
   if (audience === 'admin') view.customer!.email = r.customer_email;
   return view;
@@ -435,6 +439,20 @@ export function updateByAdmin(adminId: number, ref: unknown, body: Record<string
         if (status === 'cancelled' && row.status !== 'cancelled') releaseOnCancel(db, row);
         if (status === 'completed' && row.status !== 'completed') rewardOnComplete(db, row);
         audit(adminId, 'admin.status', `${row.ref} ${row.status} -> ${status}`);
+      }
+
+      // Cash, bank transfer or a refund handled outside the app. This only records it: no money moves.
+      if (body.paymentStatus !== undefined) {
+        const wanted = v.oneOf(body.paymentStatus, ['paid', 'unpaid'] as const, 'paymentStatus', 'paid or unpaid');
+        if (row.total <= 0) throw new HttpError(409, 'There is nothing to pay on this booking.');
+        const from = row.payment_status ?? 'unpaid';
+        // A deposit taken by PayPal is still there when "paid" is undone.
+        const keepsDeposit = wanted === 'unpaid' && from === 'paid' && !!row.paypal_capture_id && (row.deposit_amount ?? 0) + 0.005 < row.total;
+        const to = keepsDeposit ? 'deposit_paid' : wanted;
+        if (to !== from) {
+          db.prepare("UPDATE bookings SET payment_status = ?, updated_at = datetime('now') WHERE id = ?").run(to, row.id);
+          audit(adminId, 'admin.payment', `${row.ref} ${from} -> ${to}`);
+        }
       }
     });
   } catch (err) {

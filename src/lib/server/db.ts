@@ -142,6 +142,14 @@ CREATE TABLE IF NOT EXISTS referrals (
 );
 CREATE INDEX IF NOT EXISTS ix_referrals_referrer ON referrals(referrer_id, status);
 
+-- Referral link opens, one total per user per day. Nothing about the visitor is stored.
+CREATE TABLE IF NOT EXISTS referral_clicks (
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  day     TEXT NOT NULL,
+  clicks  INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, day)
+);
+
 -- Account credit, as a ledger: the balance is the sum of amounts (+ earned or refunded, - spent).
 CREATE TABLE IF NOT EXISTS credit_ledger (
   id          INTEGER PRIMARY KEY,

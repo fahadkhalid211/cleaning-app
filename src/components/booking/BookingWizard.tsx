@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight, Check, Lock, PawPrint } from 'lucide-react';
 import { BRAND, formatMoney, formatMoneyShort, LIMITS } from '@/lib/config';
 import { formatDateLong, formatTimeRange } from '@/lib/dates';
 import { FREQUENCIES, quote, type Frequency, type Rooms } from '@/lib/pricing';
-import { ACCESS_LABEL, ADDON_UNITS, addonLabel, isCounted, type AccessMethod, type Catalog, type MeResponse, type Slot } from '@/lib/types';
+import { type BookableWindow, ACCESS_LABEL, ADDON_UNITS, addonLabel, isCounted, type AccessMethod, type Catalog, type MeResponse, type Slot } from '@/lib/types';
 import { api, ApiError } from '@/lib/api';
 import { ServiceIcon } from '@/components/ServiceIcon';
 import { Alert, Button, Card, cx, Spinner, Stepper, TextArea, TextField } from '@/components/ui';
@@ -41,7 +41,7 @@ interface Account {
   password: string;
 }
 
-type CatalogResponse = Catalog & { bookable: { first: string; last: string } };
+type CatalogResponse = Catalog & { bookable: BookableWindow };
 
 const STORAGE_KEY = 'ps-booking-draft';
 const KEY_STORAGE = 'ps-booking-key';

@@ -2,6 +2,7 @@ import 'server-only';
 import { randomInt } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { REFERRAL } from '@/lib/config';
+import { nowInBusinessTz } from '@/lib/dates';
 import { audit, transaction } from './db';
 import { HttpError } from './http';
 
@@ -62,6 +63,15 @@ export function findReferrer(db: DatabaseSync, code: string | null): Referrer | 
       .prepare("SELECT id, name, phone FROM users WHERE referral_code = ? AND role IN ('customer', 'cleaner') AND active = 1")
       .get(code) as Referrer | undefined) ?? null
   );
+}
+
+/** Counts one opened link. The owner checking their own link doesn't count. */
+export function recordClick(db: DatabaseSync, rawCode: unknown, visitorId: number | null) {
+  const referrer = findReferrer(db, normalizeCode(rawCode));
+  if (!referrer || referrer.id === visitorId) return;
+  db.prepare(
+    'INSERT INTO referral_clicks (user_id, day, clicks) VALUES (?, ?, 1) ON CONFLICT (user_id, day) DO UPDATE SET clicks = clicks + 1',
+  ).run(referrer.id, nowInBusinessTz().date);
 }
 
 export function creditBalance(db: DatabaseSync, userId: number): number {
@@ -255,8 +265,10 @@ export function referralSummary(db: DatabaseSync, userId: number) {
   const earned = (
     db.prepare("SELECT COALESCE(SUM(amount), 0) AS n FROM credit_ledger WHERE user_id = ? AND kind = 'referral_reward'").get(userId) as { n: number }
   ).n;
+  const clicks = (db.prepare('SELECT COALESCE(SUM(clicks), 0) AS n FROM referral_clicks WHERE user_id = ?').get(userId) as { n: number }).n;
   return {
     code,
+    clicks,
     balance: creditBalance(db, userId),
     earned: round2(earned),
     friendDiscount: REFERRAL.friendDiscount,
@@ -281,6 +293,7 @@ export function listReferralsForAdmin(db: DatabaseSync) {
   const totals = db
     .prepare(
       `SELECT
+         (SELECT COALESCE(SUM(clicks), 0) FROM referral_clicks) AS clicks,
          (SELECT COUNT(*) FROM referrals) AS referrals,
          (SELECT COUNT(*) FROM referrals WHERE status = 'pending') AS pending,
          (SELECT COUNT(*) FROM referrals WHERE status = 'rewarded') AS rewarded,
@@ -296,7 +309,17 @@ export function listReferralsForAdmin(db: DatabaseSync) {
         WHERE u.role = 'cleaner' GROUP BY u.id HAVING owed > 0 ORDER BY u.name`,
     )
     .all();
-  return { referrals: rows, totals, cleanersOwed, settings: REFERRAL };
+  const links = db
+    .prepare(
+      `SELECT u.id, u.name, u.role, u.referral_code AS code, k.clicks,
+              (SELECT COUNT(*) FROM referrals r WHERE r.referrer_id = u.id) AS joined,
+              (SELECT COUNT(*) FROM referrals r WHERE r.referrer_id = u.id AND r.status = 'rewarded') AS rewarded
+         FROM (SELECT user_id, SUM(clicks) AS clicks FROM referral_clicks GROUP BY user_id) k
+         JOIN users u ON u.id = k.user_id
+        ORDER BY k.clicks DESC, u.name LIMIT 100`,
+    )
+    .all();
+  return { referrals: rows, totals, links, cleanersOwed, settings: REFERRAL };
 }
 
 /**

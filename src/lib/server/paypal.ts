@@ -162,10 +162,17 @@ export function recordPayment(ref: string, amount: number, orderId: string | nul
   const db = getDb();
   const table = ref.startsWith('HDH-') ? 'hostel_bookings' : 'bookings';
   const row = db
-    .prepare(`SELECT total, payment_status FROM ${table} WHERE ref = ?`)
-    .get(ref) as { total: number; payment_status: string } | undefined;
+    .prepare(`SELECT total, payment_status, paypal_capture_id FROM ${table} WHERE ref = ?`)
+    .get(ref) as { total: number; payment_status: string; paypal_capture_id: string | null } | undefined;
   if (!row) return false;
-  if (row.payment_status === 'paid' || row.payment_status === 'deposit_paid') return true;
+  if (row.payment_status === 'paid' || row.payment_status === 'deposit_paid') {
+    // Admin marked it paid by hand while the customer was paying: keep a trace of the real money.
+    if (captureId && !row.paypal_capture_id) {
+      db.prepare(`UPDATE ${table} SET deposit_amount = ?, paypal_capture_id = ? WHERE ref = ?`).run(amount, captureId, ref);
+      audit(0, 'payment.already_paid', `Booking ${ref} was already marked paid, then received £${amount.toFixed(2)} via PayPal (${via}, capture ${captureId}). Check for a double payment.`);
+    }
+    return true;
+  }
 
   const status = amount + 0.005 >= row.total ? 'paid' : 'deposit_paid';
   db.prepare(
