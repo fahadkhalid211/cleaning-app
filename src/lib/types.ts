@@ -116,6 +116,8 @@ export interface BookingView {
   /** Admin only: money was received through PayPal (not just marked as paid by hand). */
   paidOnline?: boolean;
   cleaner: { id: number; name: string; phone?: string } | null;
+  /** The customer's review of this clean. Sent to the customer and admin. */
+  review?: { rating: number; comment: string } | null;
   customer?: { id: number; name: string; phone: string; email?: string };
 }
 
@@ -199,6 +201,12 @@ export interface BookableWindow {
   first: string;
   last: string;
   weekdays: number[];
+}
+
+export interface CleanerReviews {
+  count: number;
+  average: number | null;
+  reviews: { ref: string; date: string; serviceTitle: string; rating: number; comment: string; customer: string }[];
 }
 
 /** A cleaner's weekly hours and upcoming days off (minutes after midnight, weekday 0 = Sunday). */

@@ -11,6 +11,7 @@ import {
   Phone,
   Plus,
   Sparkles,
+  Star,
   User,
 } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
@@ -22,6 +23,8 @@ import { DateBlock, StatusBadge } from '@/components/BookingBits';
 import { DateTimePicker } from '@/components/booking/DatePicker';
 import { Alert, Button, ButtonLink, Card, Modal, Spinner } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
+import { ReviewDialog } from '@/components/reviews/ReviewDialog';
+import { Stars } from '@/components/reviews/Stars';
 import { ReferralCard } from '@/components/account/ReferralCard';
 
 export function CustomerAccount() {
@@ -39,6 +42,7 @@ export function CustomerAccount() {
   const [notice, setNotice] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<BookingView | null>(null);
   const [moving, setMoving] = useState<BookingView | null>(null);
+  const [reviewing, setReviewing] = useState<BookingView | null>(null);
 
   const load = useCallback(
     () =>
@@ -81,6 +85,10 @@ export function CustomerAccount() {
     .filter((b) => b.status !== 'cancelled' && b.status !== 'completed')
     .sort((a, b) => a.date.localeCompare(b.date) || a.startMin - b.startMin);
   const pastCleans = bookings.filter((b) => !upcomingCleans.includes(b));
+
+  // The latest finished clean, if it has no review yet (the list is newest first).
+  const lastDone = bookings.find((b) => b.status === 'completed');
+  const toReview = lastDone && !lastDone.review ? lastDone : undefined;
 
   const confirmedClean = justBooked ? bookings.find((b) => b.ref === justBooked) : undefined;
 
@@ -149,6 +157,22 @@ export function CustomerAccount() {
         </Alert>
       )}
 
+      {toReview && (
+        <Card className="mt-8 flex flex-col gap-4 !bg-brand-tint p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-xl font-semibold">
+              {locale === 'cn' ? `${toReview.cleaner?.name} 的服务怎么样？` : `How was your clean with ${toReview.cleaner?.name}?`}
+            </h2>
+            <p className="mt-1 text-muted">
+              {formatDateLong(toReview.date, locale)} · {locale === 'cn' ? '评价只需几秒钟。' : 'It only takes a few seconds.'}
+            </p>
+          </div>
+          <Button onClick={() => setReviewing(toReview)}>
+            <Star className="size-4" aria-hidden /> {locale === 'cn' ? '写评价' : 'Leave a review'}
+          </Button>
+        </Card>
+      )}
+
       {/* UPCOMING SECTION */}
       <section className="mt-8 space-y-6">
         <h2 className="text-2xl font-bold text-ink">
@@ -203,6 +227,16 @@ export function CustomerAccount() {
                   <p className="text-sm text-muted">
                     {b.street} · Ref {b.ref}
                   </p>
+                  {b.status === 'completed' && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                      {b.review && <Stars rating={b.review.rating} label={locale === 'cn' ? `${b.review.rating} 星（满分 5 星）` : undefined} />}
+                      <button type="button" onClick={() => setReviewing(b)} className="min-h-8 font-semibold text-brand-strong hover:underline">
+                        {b.review
+                          ? locale === 'cn' ? '修改评价' : 'Edit review'
+                          : locale === 'cn' ? `评价 ${b.cleaner?.name}` : `Review ${b.cleaner?.name}`}
+                      </button>
+                    </div>
+                  )}
                 </div>
                 <div className="text-right space-y-1">
                   <StatusBadge status={b.status} locale={locale} />
@@ -234,6 +268,17 @@ export function CustomerAccount() {
         </a>
       </Card>
 
+      <ReviewDialog
+        key={`r-${reviewing?.ref}`}
+        booking={reviewing}
+        locale={locale}
+        onClose={() => setReviewing(null)}
+        onDone={(msg) => {
+          setReviewing(null);
+          setNotice(msg);
+          load();
+        }}
+      />
       {/* Cancellation Dialogs */}
       <CancelDialog
         key={`c-${cancelling?.ref}`}

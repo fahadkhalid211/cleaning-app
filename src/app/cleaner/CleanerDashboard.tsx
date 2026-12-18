@@ -13,6 +13,7 @@ import { InstallAppButton } from '@/components/pwa/InstallAppButton';
 import { StaffStays } from '@/components/hostel/StaffStays';
 import { MyAvailabilityCard } from '@/components/portal/AvailabilityEditor';
 import { JobEvidence } from '@/components/portal/JobEvidence';
+import { CleanerReviewList } from '@/components/reviews/CleanerReviewList';
 import { Alert, Button, Card, Spinner } from '@/components/ui';
 
 type Job = BookingView & { evidence?: { before: number; after: number } };
@@ -214,6 +215,13 @@ export function CleanerDashboard() {
               ))}
             </Card>
           )}
+        </section>
+
+        <section className="mt-12">
+          <h2 className="text-2xl font-semibold mb-4">My reviews</h2>
+          <Card className="p-5 sm:p-6">
+            <CleanerReviewList endpoint="/api/cleaner/reviews" />
+          </Card>
         </section>
 
         <ReferralCard locale="en" cleaner />

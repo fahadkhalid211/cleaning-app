@@ -234,6 +234,8 @@ interface BookingRow {
   referral_discount?: number;
   credit_used?: number;
   created_at: string;
+  review_rating: number | null;
+  review_comment: string | null;
   cleaner_name: string;
   cleaner_phone: string;
   customer_name: string;
@@ -243,8 +245,10 @@ interface BookingRow {
 
 const SELECT = `
   SELECT b.*, c.name AS cleaner_name, c.phone AS cleaner_phone,
-         u.name AS customer_name, u.phone AS customer_phone, u.email AS customer_email
+         u.name AS customer_name, u.phone AS customer_phone, u.email AS customer_email,
+         rv.rating AS review_rating, rv.comment AS review_comment
     FROM bookings b
+    LEFT JOIN reviews rv ON rv.booking_id = b.id
     JOIN users c ON c.id = b.cleaner_id
     JOIN users u ON u.id = b.customer_id`;
 
@@ -294,6 +298,7 @@ function toView(r: BookingRow, audience: Audience): BookingView {
     view.cleaner!.phone = r.cleaner_phone;
     view.paidOnline = !!r.paypal_capture_id;
   }
+  if (audience !== 'cleaner') view.review = r.review_rating ? { rating: r.review_rating, comment: r.review_comment ?? '' } : null;
   if (audience !== 'customer') view.customer = { id: r.customer_id, name: r.customer_name, phone: r.customer_phone };
   if (audience === 'admin') view.customer!.email = r.customer_email;
   return view;

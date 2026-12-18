@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { BedDouble, CalendarClock, CalendarDays, ClipboardList, Gift, LayoutDashboard, PoundSterling, Search, UserPlus, Users } from 'lucide-react';
+import { BedDouble, CalendarClock, CalendarDays, ClipboardList, Gift, LayoutDashboard, PoundSterling, Search, Star, UserPlus, Users } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { formatMoney } from '@/lib/config';
 import { addDays, formatDateLong, formatTimeRange, nowInBusinessTz } from '@/lib/dates';
@@ -11,6 +11,8 @@ import { StatusBadge } from '@/components/BookingBits';
 import { PortalShell } from '@/components/portal/PortalShell';
 import { Alert, Button, Card, cx, Modal, Spinner, TextField } from '@/components/ui';
 import { AvailabilityEditor } from '@/components/portal/AvailabilityEditor';
+import { CleanerReviewList } from '@/components/reviews/CleanerReviewList';
+import { Stars } from '@/components/reviews/Stars';
 import { HostelAdmin } from './HostelAdmin';
 
 type Tab = 'overview' | 'bookings' | 'hostel' | 'cleaners' | 'prices' | 'customers' | 'referrals';
@@ -515,6 +517,14 @@ function BookingModal({
               <p className="mt-1.5 text-[0.9rem] text-muted">For cash, bank transfer or refunds. This only updates the record: no money is taken or sent back.</p>
             </div>
           )}
+          {b.review && (
+            <div className="border-t border-line pt-5">
+              <p className="mb-1.5 flex items-center gap-3 font-semibold">
+                Customer review <Stars rating={b.review.rating} />
+              </p>
+              <p className="whitespace-pre-line break-words text-muted">{b.review.comment || 'No comment left.'}</p>
+            </div>
+          )}
           <EvidencePanel call={call} bookingRef={b.ref} />
         </div>
       )}
@@ -607,6 +617,8 @@ interface CleanerRow {
   active: number;
   upcoming: number;
   completed: number;
+  reviewCount: number;
+  rating: number | null;
 }
 
 function Cleaners({ call }: { call: Call }) {
@@ -616,6 +628,7 @@ function Cleaners({ call }: { call: Call }) {
   const [adding, setAdding] = useState(false);
   const [resetFor, setResetFor] = useState<CleanerRow | null>(null);
   const [hoursFor, setHoursFor] = useState<CleanerRow | null>(null);
+  const [reviewsFor, setReviewsFor] = useState<CleanerRow | null>(null);
 
   const load = useCallback(() => {
     call<{ cleaners: CleanerRow[] }>('/api/admin/cleaners').then((r) => setRows(r.cleaners), (e: ApiError) => setError(e.message));
@@ -663,7 +676,11 @@ function Cleaners({ call }: { call: Call }) {
               <p className="text-muted md:w-56">
                 {c.upcoming} upcoming · {c.completed} done
               </p>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="secondary" onClick={() => setReviewsFor(c)} aria-label={`Reviews for ${c.name}`}>
+                  <Star className={cx('size-4', c.reviewCount > 0 && 'fill-amber-400 text-amber-400')} aria-hidden />
+                  {c.rating ? `${c.rating.toFixed(1)} (${c.reviewCount})` : 'No reviews'}
+                </Button>
                 <Button size="sm" variant="secondary" onClick={() => setHoursFor(c)}>
                   <CalendarClock className="size-4" aria-hidden /> Availability
                 </Button>
@@ -689,6 +706,9 @@ function Cleaners({ call }: { call: Call }) {
           load();
         }}
       />
+      <Modal open={!!reviewsFor} onClose={() => setReviewsFor(null)} title={reviewsFor ? `${reviewsFor.name}: reviews` : 'Reviews'} wide>
+        {reviewsFor && <CleanerReviewList endpoint={`/api/admin/cleaners/${reviewsFor.id}/reviews`} request={call} />}
+      </Modal>
       <Modal open={!!hoursFor} onClose={() => setHoursFor(null)} title={hoursFor ? `${hoursFor.name}: availability` : 'Availability'} wide>
         {hoursFor && (
           <AvailabilityEditor
