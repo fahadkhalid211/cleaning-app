@@ -5,6 +5,7 @@ import { Mail, Phone } from 'lucide-react';
 import { BRAND } from '@/lib/config';
 import { SERVICE_SEED } from '@/lib/catalog-seed';
 import { servicePath } from '@/lib/service-slugs';
+import { InstallAppButton } from '@/components/pwa/InstallAppButton';
 import { Logo } from './Logo';
 import { useI18n } from '@/lib/i18n';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -36,6 +37,7 @@ export function SiteFooter() {
             >
               <Mail className="size-4" aria-hidden /> {BRAND.email}
             </a>
+            <InstallAppButton className="inline-flex h-11 items-center gap-2 rounded-full bg-white/10 px-5 font-medium text-white hover:bg-white/15 transition-colors" />
           </div>
           <LanguageSwitcher />
         </div>

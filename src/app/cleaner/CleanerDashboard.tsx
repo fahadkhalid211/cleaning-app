@@ -9,6 +9,7 @@ import { ACCESS_LABEL, type BookingStatus, type BookingView, type MeResponse } f
 import { DateBlock, StatusBadge } from '@/components/BookingBits';
 import { ReferralCard } from '@/components/account/ReferralCard';
 import { PortalShell } from '@/components/portal/PortalShell';
+import { InstallAppButton } from '@/components/pwa/InstallAppButton';
 import { StaffStays } from '@/components/hostel/StaffStays';
 import { MyAvailabilityCard } from '@/components/portal/AvailabilityEditor';
 import { JobEvidence } from '@/components/portal/JobEvidence';
@@ -72,6 +73,8 @@ export function CleanerDashboard() {
       <main className="mx-auto max-w-3xl px-4 sm:px-6 py-8 sm:py-12">
         <p className="text-muted text-lg">Hello, {me.name.split(' ')[0]}</p>
         <h1 className="text-4xl font-semibold mt-1">Today, {formatDateLong(data.today)}</h1>
+
+        <InstallAppButton className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-semibold ring-1 ring-line hover:ring-ink/40" />
 
         {error && <Alert tone="error" className="mt-6">{error}</Alert>}
 

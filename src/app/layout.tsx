@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, Figtree } from 'next/font/google';
 import { BRAND } from '@/lib/config';
+import { CAPTURE_INSTALL } from '@/components/pwa/install-script';
+import { RegisterServiceWorker } from '@/components/pwa/RegisterServiceWorker';
 import { JsonLd } from '@/components/seo/JsonLd';
 import './globals.css';
 
@@ -44,6 +46,8 @@ export const metadata: Metadata = {
     email: true,
     address: true,
   },
+  manifest: '/app/en.webmanifest',
+  appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: 'default' },
   alternates: {
     canonical: '/',
   },
@@ -73,8 +77,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en-GB" className={`${display.variable} ${body.variable} h-full`}>
       <head>
         <JsonLd />
+        <script dangerouslySetInnerHTML={{ __html: CAPTURE_INSTALL }} />
       </head>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <RegisterServiceWorker />
+      </body>
     </html>
   );
 }

@@ -1,0 +1,58 @@
+{
+  "id": "/",
+  "name": "Hoodie Cleaning",
+  "short_name": "Hoodie",
+  "description": "Book vetted, insured home cleaners in London.",
+  "lang": "en-GB",
+  "start_url": "/en",
+  "shortcuts": [
+    {
+      "name": "Book a clean",
+      "url": "/en/book",
+      "icons": [
+        {
+          "src": "/app/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
+    },
+    {
+      "name": "My bookings",
+      "url": "/en/account",
+      "icons": [
+        {
+          "src": "/app/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
+    }
+  ],
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5fbf8",
+  "theme_color": "#f5fbf8",
+  "icons": [
+    {
+      "src": "/app/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/app/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/app/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

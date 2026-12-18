@@ -11,6 +11,7 @@ import type { MeResponse } from '@/lib/types';
 import { api } from '@/lib/api';
 import { ButtonLink } from '@/components/ui';
 import { cx } from '@/components/styles';
+import { InstallAppButton } from '@/components/pwa/InstallAppButton';
 import { Logo } from './Logo';
 import { useI18n } from '@/lib/i18n';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -243,6 +244,10 @@ export function SiteHeader() {
                 </span>
               </a>
             </nav>
+            {/* Outside <nav>, which closes the menu on any tap and would close the install steps too. */}
+            <div className="px-4 pb-8 empty:hidden">
+              <InstallAppButton className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-white px-6 text-lg font-semibold ring-1 ring-line hover:bg-brand-tint transition" />
+            </div>
           </div>,
           document.body,
         )}

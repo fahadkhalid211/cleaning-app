@@ -1,0 +1,58 @@
+{
+  "id": "/",
+  "name": "Hoodie 家政保洁",
+  "short_name": "Hoodie",
+  "description": "预约经过审核、有保险的伦敦上门保洁。",
+  "lang": "zh-CN",
+  "start_url": "/cn",
+  "shortcuts": [
+    {
+      "name": "预约保洁",
+      "url": "/cn/book",
+      "icons": [
+        {
+          "src": "/app/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
+    },
+    {
+      "name": "我的预约",
+      "url": "/cn/account",
+      "icons": [
+        {
+          "src": "/app/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
+    }
+  ],
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5fbf8",
+  "theme_color": "#f5fbf8",
+  "icons": [
+    {
+      "src": "/app/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/app/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/app/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

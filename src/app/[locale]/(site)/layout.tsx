@@ -1,9 +1,15 @@
+import type { Metadata } from 'next';
 import { SiteFooter } from '@/components/site/SiteFooter';
 import { SiteHeader } from '@/components/site/SiteHeader';
 import { LanguageProvider, type Locale } from '@/lib/i18n';
 
 export function generateStaticParams() {
   return [{ locale: 'en' }, { locale: 'cn' }];
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  // The Chinese site installs as an app that opens in Chinese.
+  return { manifest: (await params).locale === 'cn' ? '/app/cn.webmanifest' : '/app/en.webmanifest' };
 }
 
 export default async function SiteLayout({

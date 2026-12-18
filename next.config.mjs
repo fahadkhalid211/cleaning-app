@@ -40,6 +40,8 @@ const nextConfig = {
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
+      // Browsers must always see the newest offline worker.
+      { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
       // Logged-in areas must never be cached by a browser or proxy.
       { source: '/(account|admin|cleaner)/:path*', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
       { source: '/:locale(en|cn)/account/:path*', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
