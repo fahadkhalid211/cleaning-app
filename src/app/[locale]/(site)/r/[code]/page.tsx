@@ -3,14 +3,14 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { BadgeCheck, CalendarCheck, Gift, ShieldCheck } from 'lucide-react';
-import { formatMoneyShort, REFERRAL } from '@/lib/config';
+import { formatMoneyShort } from '@/lib/config';
 import { getDb } from '@/lib/server/db';
-import { findReferrer, normalizeCode } from '@/lib/server/referrals';
+import { normalizeCode, resolveCode } from '@/lib/server/referrals';
 import { ReferralClick } from '@/components/account/ReferralClick';
 import { buttonClass } from '@/components/styles';
 
 export const metadata: Metadata = {
-  title: `${formatMoneyShort(REFERRAL.friendDiscount)} off your first clean`,
+  title: 'Money off your first clean',
   robots: { index: false, follow: false },
 };
 
@@ -39,20 +39,22 @@ async function Invite({ params }: Props) {
   const locale = raw === 'cn' ? 'cn' : 'en';
   const cn = locale === 'cn';
   const code = normalizeCode(rawCode);
-  const referrer = findReferrer(getDb(), code);
-  const amount = formatMoneyShort(REFERRAL.friendDiscount);
-  const firstName = referrer?.name.split(' ')[0];
+  const found = resolveCode(getDb(), code);
+  const amount = formatMoneyShort(found?.discount ?? 0);
+  const firstName = found?.referrer?.name.split(' ')[0];
 
   return (
     <div className="rounded-[2rem] bg-white p-7 sm:p-10 shadow-pop text-center">
       <span className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-brand-tint text-brand-strong">
         <Gift className="size-8" aria-hidden />
       </span>
-      {referrer ? (
+      {found ? (
         <>
           <ReferralClick code={code!} />
           <h1 className="mt-6 text-4xl sm:text-5xl font-bold tracking-tight">
-            {cn ? `${firstName} 送您首次保洁立减 ${amount}` : `${firstName} gave you ${amount} off your first clean`}
+            {firstName
+              ? cn ? `${firstName} 送您首次保洁立减 ${amount}` : `${firstName} gave you ${amount} off your first clean`
+              : cn ? `首次保洁立减 ${amount}` : `${amount} off your first clean`}
           </h1>
           <p className="mt-4 text-lg text-muted">
             {cn
@@ -90,7 +92,7 @@ async function Invite({ params }: Props) {
           </li>
         ))}
       </ul>
-      {referrer && (
+      {found && (
         <p className="mt-6 text-xs text-muted">
           {cn
             ? '仅限新客户首次预约使用，每个地址限用一次。'

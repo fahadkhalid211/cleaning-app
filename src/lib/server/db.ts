@@ -142,6 +142,27 @@ CREATE TABLE IF NOT EXISTS referrals (
 );
 CREATE INDEX IF NOT EXISTS ix_referrals_referrer ON referrals(referrer_id, status);
 
+-- Custom links made by an admin. With an owner it works like that person's own code; without one it is a campaign.
+CREATE TABLE IF NOT EXISTS referral_links (
+  id         INTEGER PRIMARY KEY,
+  code       TEXT NOT NULL UNIQUE,
+  label      TEXT NOT NULL,
+  owner_id   INTEGER REFERENCES users(id),
+  discount   REAL NOT NULL,
+  active     INTEGER NOT NULL DEFAULT 1,
+  clicks     INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Customers who came through a campaign link (nobody to reward). Same one-discount rule as referrals.
+CREATE TABLE IF NOT EXISTS campaign_uses (
+  friend_id   INTEGER PRIMARY KEY REFERENCES users(id),
+  link_id     INTEGER NOT NULL REFERENCES referral_links(id),
+  discount    REAL NOT NULL,
+  booking_ref TEXT,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- Referral link opens, one total per user per day. Nothing about the visitor is stored.
 CREATE TABLE IF NOT EXISTS referral_clicks (
   user_id INTEGER NOT NULL REFERENCES users(id),
@@ -297,6 +318,12 @@ function migrate(db: DatabaseSync) {
       db.exec('ALTER TABLE users ADD COLUMN referral_code TEXT;');
     }
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_users_referral_code ON users(referral_code) WHERE referral_code IS NOT NULL;');
+    // The discount promised when the friend booked (NULL on older rows: the standard amount).
+    const refCols = new Set((db.prepare('PRAGMA table_info(referrals)').all() as { name: string }[]).map((c) => c.name));
+    if (!refCols.has('discount')) {
+      db.exec('ALTER TABLE referrals ADD COLUMN discount REAL;');
+      db.exec('ALTER TABLE referrals ADD COLUMN link_id INTEGER;');
+    }
   } catch (e) {
     console.warn('[db] Migration notice:', e);
   }
