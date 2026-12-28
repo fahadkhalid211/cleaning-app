@@ -1,6 +1,6 @@
 // Only job: show a friendly page when someone opens the app with no connection.
 // Nothing else is stored, so bookings, prices and logged-in pages are always live from the server.
-const CACHE = 'hoodie-offline-v1'; // change this when offline.html changes
+const CACHE = 'hoodie-offline-v2'; // change this when offline.html changes
 const OFFLINE = '/offline.html';
 
 self.addEventListener('install', (event) => {

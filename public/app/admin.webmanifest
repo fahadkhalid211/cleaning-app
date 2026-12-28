@@ -7,8 +7,8 @@
   "start_url": "/admin",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f5fbf8",
-  "theme_color": "#f5fbf8",
+  "background_color": "#fffbfd",
+  "theme_color": "#fffbfd",
   "icons": [
     {
       "src": "/app/icon-192.png",

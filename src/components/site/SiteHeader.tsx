@@ -18,8 +18,8 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 
 const HOME_FOR_ROLE = { customer: '/account', cleaner: '/cleaner', admin: '/admin' } as const;
 const noopSubscribe = () => () => {};
-const PILL = 'flex items-center rounded-full bg-white/90 backdrop-blur ring-1 ring-black/5 shadow-[0_4px_18px_rgb(4_41_27/0.08)] transition-shadow';
-const ROUND = 'flex size-11 items-center justify-center rounded-full bg-white ring-1 ring-black/5 shadow-[0_4px_18px_rgb(4_41_27/0.08)] hover:bg-brand-tint transition';
+const PILL = 'flex items-center rounded-full bg-white/90 backdrop-blur ring-1 ring-black/5 shadow-[0_4px_18px_rgb(42_10_30/0.08)] transition-shadow';
+const ROUND = 'flex size-11 items-center justify-center rounded-full bg-white ring-1 ring-black/5 shadow-[0_4px_18px_rgb(42_10_30/0.08)] hover:bg-brand-tint transition';
 const NAV_LINK = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-4 py-2 text-[0.95rem] text-muted hover:bg-brand-tint hover:text-ink transition-colors';
 
 export function SiteHeader() {
@@ -80,7 +80,7 @@ export function SiteHeader() {
             <Logo href={l('/')} />
           </div>
 
-          <nav aria-label="Main" className={cx(PILL, 'hidden lg:flex items-center gap-0.5 p-1.5 font-medium', scrolled && 'shadow-[0_8px_30px_rgb(4_41_27/0.12)]')}>
+          <nav aria-label="Main" className={cx(PILL, 'hidden lg:flex items-center gap-0.5 p-1.5 font-medium', scrolled && 'shadow-[0_8px_30px_rgb(42_10_30/0.12)]')}>
             <div className="relative group">
               <button className={NAV_LINK} aria-haspopup="true">
                 {t.common.services}{' '}
@@ -112,7 +112,7 @@ export function SiteHeader() {
 
           <div className="flex items-center gap-2">
             <div className="hidden sm:block">
-              <LanguageSwitcher className="h-11 px-1 !border-0 ring-1 ring-black/5 shadow-[0_4px_18px_rgb(4_41_27/0.08)]" />
+              <LanguageSwitcher className="h-11 px-1 !border-0 ring-1 ring-black/5 shadow-[0_4px_18px_rgb(42_10_30/0.08)]" />
             </div>
 
             <Link href={accountHref} className={cx(PILL, 'hidden sm:inline-flex h-11 items-center gap-2 whitespace-nowrap px-4 font-semibold text-sm hover:bg-brand-tint')}>

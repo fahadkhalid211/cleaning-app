@@ -393,7 +393,7 @@ export function HostelBookingWizard() {
                               type="checkbox"
                               checked={isChecked}
                               onChange={() => toggleAddon(addon)}
-                              className="mt-0.5 rounded text-brand focus:ring-brand"
+                              className="mt-0.5 rounded text-brand-strong focus:ring-brand-strong"
                             />
                             <div className="flex-1">
                               <div className="flex justify-between font-semibold text-ink">
@@ -459,7 +459,7 @@ export function HostelBookingWizard() {
             <button
               type="button"
               onClick={() => setStep('bed')}
-              className="text-xs font-semibold text-brand hover:underline mb-2 flex items-center gap-1"
+              className="text-xs font-semibold text-brand-strong hover:underline mb-2 flex items-center gap-1"
             >
               ← {dt.backToBedSelection}
             </button>

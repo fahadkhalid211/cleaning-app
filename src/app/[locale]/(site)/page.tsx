@@ -119,7 +119,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <div className="mt-9 flex flex-wrap justify-center gap-3">
             <Link
               href={l('/book')}
-              className="group inline-flex items-center gap-4 rounded-full bg-[var(--nh-green)] py-2 pl-6 pr-2 text-lg font-medium shadow-[0_10px_30px_-10px_rgb(23_217_130/0.8)] transition-transform hover:-translate-y-0.5"
+              className="group inline-flex items-center gap-4 rounded-full bg-[var(--nh-green)] py-2 pl-6 pr-2 text-lg font-medium shadow-[0_10px_30px_-10px_rgb(247_251_6/0.8)] transition-transform hover:-translate-y-0.5"
             >
               {c.hero.book}
               <span className="flex size-10 items-center justify-center rounded-full bg-[var(--nh-ink)] text-[var(--nh-green)] transition-transform group-hover:translate-x-0.5">
@@ -139,7 +139,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </Reveal>
         <Reveal delay={550} className="mt-14">
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
-            <span className="inline-flex items-center gap-3 rounded-full bg-white py-1.5 pl-1.5 pr-4 shadow-[0_4px_18px_rgb(4_41_27/0.08)]">
+            <span className="inline-flex items-center gap-3 rounded-full bg-white py-1.5 pl-1.5 pr-4 shadow-[0_4px_18px_rgb(42_10_30/0.08)]">
               <span className="flex -space-x-2" aria-hidden>
                 {['#ffd7a8', '#bfe6d3', '#c9d8ff', '#ffc9c0'].map((c) => (
                   <span key={c} className="size-8 rounded-full ring-2 ring-white" style={{ background: c }} />
@@ -262,7 +262,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <Reveal delay={120} className="h-full">
               <article className={cx(s.lift, 'flex h-full flex-col rounded-[32px] bg-[var(--nh-mint)] p-7 sm:p-9')}>
                 <div className="flex justify-center py-4">
-                  <span className={cx(s.float, 'flex size-36 items-center justify-center rounded-[40px] bg-[var(--nh-green)] shadow-[0_20px_50px_-15px_rgb(11_143_85/0.7)]')}>
+                  <span className={cx(s.float, 'flex size-36 items-center justify-center rounded-[40px] bg-[var(--nh-green)] shadow-[0_20px_50px_-15px_rgb(184_5_102/0.7)]')}>
                     <ShieldCheck className="size-20" strokeWidth={1.6} aria-hidden />
                   </span>
                 </div>
@@ -468,7 +468,7 @@ async function Pricing({ locale }: { locale: 'en' | 'cn' }) {
                 className={cx(
                   s.lift,
                   'flex h-full flex-col rounded-[28px] p-7',
-                  c.popular ? 'bg-[#d9ff5a] ring-2 ring-[var(--nh-ink)]' : c.bad ? 'bg-white/45' : 'bg-white/80',
+                  c.popular ? 'bg-[#ff9fd0] ring-2 ring-[var(--nh-ink)]' : c.bad ? 'bg-white/45' : 'bg-white/80',
                 )}
               >
                 <div className="flex items-center justify-between">
@@ -568,7 +568,7 @@ function BeforeAfter({ c }: { c: HomeCopy }) {
     <section className="py-16 sm:py-24">
       <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_1.1fr_1fr]">
         <Reveal className="order-2 lg:order-1">
-          <div className={cx(col, 'bg-[#eef3f1]')}>
+          <div className={cx(col, 'bg-[#f7eef3]')}>
             <span className="absolute left-1/2 top-4 z-10 -translate-x-1/2 rounded-full bg-white px-3 py-1 text-xs font-bold uppercase tracking-wide text-[var(--nh-muted)]">
               {b.diyLabel}
             </span>
@@ -596,7 +596,7 @@ function BeforeAfter({ c }: { c: HomeCopy }) {
           </h2>
           <a
             href="#compare"
-            className="mt-8 inline-flex size-14 items-center justify-center rounded-full bg-[var(--nh-ink)] text-[var(--nh-green)] shadow-[0_0_0_8px_rgb(23_217_130/0.18)] transition-transform hover:scale-105"
+            className="mt-8 inline-flex size-14 items-center justify-center rounded-full bg-[var(--nh-ink)] text-[var(--nh-green)] shadow-[0_0_0_8px_rgb(247_251_6/0.18)] transition-transform hover:scale-105"
             aria-label={c.hero.how}
           >
             <ArrowRight className="size-6" aria-hidden />
@@ -604,7 +604,7 @@ function BeforeAfter({ c }: { c: HomeCopy }) {
         </Reveal>
 
         <Reveal className="order-3" delay={150}>
-          <div className={cx(col, 'bg-[var(--nh-forest)] shadow-[0_30px_60px_-25px_rgb(6_42_28/0.6)]')}>
+          <div className={cx(col, 'bg-[var(--nh-forest)] shadow-[0_30px_60px_-25px_rgb(43_10_31/0.6)]')}>
             <span className="absolute left-1/2 top-4 z-10 -translate-x-1/2 rounded-full bg-[var(--nh-green)] px-3 py-1 text-xs font-bold uppercase tracking-wide text-[var(--nh-ink)]">
               {b.withLabel(BRAND.name)}
             </span>
@@ -635,7 +635,7 @@ function Faq({ locale }: { locale: string }) {
         </Reveal>
         <div className="mt-12 space-y-3">
           {f.faqs.map((q) => (
-            <details key={q.q} className="group rounded-[24px] bg-white ring-1 ring-[var(--nh-line)] transition-shadow open:shadow-[0_12px_40px_rgb(4_41_27/0.08)]">
+            <details key={q.q} className="group rounded-[24px] bg-white ring-1 ring-[var(--nh-line)] transition-shadow open:shadow-[0_12px_40px_rgb(42_10_30/0.08)]">
               <summary className="flex cursor-pointer items-center justify-between gap-4 px-6 py-5 text-lg font-semibold">
                 {q.q}
                 <span

@@ -6,7 +6,7 @@ export type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dark';
 export type Size = 'md' | 'lg' | 'sm';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand text-ink hover:bg-[#12c474] hover:-translate-y-0.5 shadow-[0_6px_18px_rgb(23_217_130/0.28)]',
+  primary: 'bg-brand text-ink hover:bg-[#e8ec00] hover:-translate-y-0.5 shadow-[0_6px_18px_rgb(247_251_6/0.28)]',
   secondary: 'bg-white text-ink ring-1 ring-line hover:ring-ink/30 hover:-translate-y-0.5',
   ghost: 'text-ink hover:bg-brand-tint',
   danger: 'bg-white text-danger border-2 border-danger/30 hover:bg-danger-soft',
