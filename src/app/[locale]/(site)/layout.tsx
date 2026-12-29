@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ChatWidget } from '@/components/chat/ChatWidget';
 import { SiteFooter } from '@/components/site/SiteFooter';
 import { SiteHeader } from '@/components/site/SiteHeader';
 import { LanguageProvider, type Locale } from '@/lib/i18n';
@@ -27,6 +28,7 @@ export default async function SiteLayout({
       <SiteHeader />
       <main className="flex-1">{children}</main>
       <SiteFooter />
+      <ChatWidget />
     </LanguageProvider>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { BedDouble, CalendarClock, CalendarDays, ClipboardList, Gift, LayoutDashboard, PoundSterling, Search, Star, UserPlus, Users } from 'lucide-react';
+import { BedDouble, CalendarClock, CalendarDays, ClipboardList, Gift, LayoutDashboard, MessageCircle, PoundSterling, Search, Star, UserPlus, Users } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { formatMoney } from '@/lib/config';
 import { addDays, formatDateLong, formatTimeRange, nowInBusinessTz } from '@/lib/dates';
@@ -13,9 +13,10 @@ import { Alert, Button, Card, cx, Modal, Spinner, TextField } from '@/components
 import { AvailabilityEditor } from '@/components/portal/AvailabilityEditor';
 import { CleanerReviewList } from '@/components/reviews/CleanerReviewList';
 import { Stars } from '@/components/reviews/Stars';
+import { ChatbotStats } from './ChatbotStats';
 import { HostelAdmin } from './HostelAdmin';
 
-type Tab = 'overview' | 'bookings' | 'hostel' | 'cleaners' | 'prices' | 'customers' | 'referrals';
+type Tab = 'overview' | 'bookings' | 'hostel' | 'cleaners' | 'prices' | 'customers' | 'referrals' | 'chatbot';
 const TABS: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'bookings', label: 'Cleaning bookings', icon: ClipboardList },
@@ -24,6 +25,7 @@ const TABS: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: 'prices', label: 'Prices', icon: PoundSterling },
   { id: 'customers', label: 'Customers', icon: CalendarDays },
   { id: 'referrals', label: 'Referrals', icon: Gift },
+  { id: 'chatbot', label: 'Chatbot', icon: MessageCircle },
 ];
 
 const selectClass = 'min-h-11 rounded-[10px] border-2 border-line bg-white px-3 font-medium focus:outline-none focus:border-brand-strong';
@@ -84,6 +86,7 @@ export function AdminDashboard() {
           {tab === 'prices' && <Prices call={call} />}
           {tab === 'customers' && <Customers call={call} />}
           {tab === 'referrals' && <Referrals call={call} />}
+          {tab === 'chatbot' && <ChatbotStats call={call} />}
         </div>
       </div>
     </PortalShell>
