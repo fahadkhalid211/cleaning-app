@@ -16,6 +16,22 @@ function resolveDbPath(): string {
 }
 
 const SCHEMA = `
+-- One row per chat for the admin's figures. No names or messages, so it outlives the chat itself.
+CREATE TABLE IF NOT EXISTS chat_stats (
+  chat_id    TEXT PRIMARY KEY,
+  started_at INTEGER NOT NULL,
+  bookings   INTEGER NOT NULL DEFAULT 0,
+  rating     INTEGER
+);
+
+-- Booking chat memory. id is a hash of the visitor's chat cookie; rows are deleted after 30 days.
+CREATE TABLE IF NOT EXISTS chat_sessions (
+  id         TEXT PRIMARY KEY,
+  user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  data_json  TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS users (
   id            INTEGER PRIMARY KEY,
   role          TEXT NOT NULL CHECK (role IN ('customer','cleaner','admin')),

@@ -108,7 +108,7 @@ function assertValidStart(startMin: number, durationMin: number) {
 const REF_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const newRef = () => 'HD-' + Array.from({ length: 6 }, () => REF_ALPHABET[randomInt(REF_ALPHABET.length)]).join('');
 
-function customerHasClash(db: DatabaseSync, customerId: number, date: string, start: number, duration: number, excludeId = -1) {
+export function customerHasClash(db: DatabaseSync, customerId: number, date: string, start: number, duration: number, excludeId = -1) {
   return !!db
     .prepare(
       `SELECT 1 FROM bookings

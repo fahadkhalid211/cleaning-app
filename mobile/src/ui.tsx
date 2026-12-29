@@ -65,7 +65,7 @@ export const text = StyleSheet.create({
 const s = StyleSheet.create({
   btn: { minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
   btnPrimary: { backgroundColor: COLORS.brand },
-  btnSecondary: { backgroundColor: COLORS.white, borderWidth: 1.5, borderColor: COLORS.brand },
+  btnSecondary: { backgroundColor: COLORS.white, borderWidth: 1.5, borderColor: COLORS.brandDark },
   btnDanger: { backgroundColor: COLORS.error },
   btnText: { fontSize: 17, fontWeight: '700' },
   errorBox: { backgroundColor: COLORS.errorBg, borderRadius: 12, padding: 12, marginBottom: 12 },

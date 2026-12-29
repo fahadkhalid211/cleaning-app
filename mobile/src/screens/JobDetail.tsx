@@ -122,7 +122,7 @@ export function JobDetail({
                 <View key={phase} style={s.phase}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Text style={[text.h2, { textTransform: 'capitalize' }]}>{phase}</Text>
-                    <Text style={[s.count, list.length > 0 && { color: COLORS.brandDark }]}>{list.length > 0 ? `✓ ${list.length} added` : 'Needed'}</Text>
+                    <Text style={[s.count, list.length > 0 && { color: COLORS.success }]}>{list.length > 0 ? `✓ ${list.length} added` : 'Needed'}</Text>
                   </View>
                   <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
                     <Button title="📷 Photo" variant="secondary" onPress={() => onCapture(job, phase, 'photo')} style={{ flex: 1 }} />
@@ -146,7 +146,7 @@ export function JobDetail({
             {!ready && <Text style={[text.muted, { textAlign: 'center' }]}>Add a before and an after photo or video to finish the job.</Text>}
           </>
         )}
-        {job.status === 'completed' && <Text style={[text.body, { textAlign: 'center', color: COLORS.brandDark, fontWeight: '700' }]}>✓ This job is finished.</Text>}
+        {job.status === 'completed' && <Text style={[text.body, { textAlign: 'center', color: COLORS.success, fontWeight: '700' }]}>✓ This job is finished.</Text>}
       </ScrollView>
     </View>
   );

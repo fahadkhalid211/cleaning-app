@@ -80,5 +80,5 @@ const s = StyleSheet.create({
   card: { backgroundColor: COLORS.white, borderRadius: 18, padding: 16, borderWidth: 1, borderColor: COLORS.line, marginBottom: 10 },
   pill: { fontSize: 13, fontWeight: '700', color: COLORS.muted, backgroundColor: COLORS.bg, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' },
   pillLive: { backgroundColor: COLORS.brand, color: COLORS.ink },
-  pillDone: { backgroundColor: '#dff7ec', color: COLORS.brandDark },
+  pillDone: { backgroundColor: '#e7f6f0', color: COLORS.success },
 });
