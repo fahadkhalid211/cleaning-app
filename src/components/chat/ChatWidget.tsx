@@ -9,14 +9,14 @@ import { api, ApiError } from '@/lib/api';
 import type { ChatEvent, ChatItem, ChatProposal, ChatState } from '@/lib/chat-types';
 import { BRAND, formatMoney } from '@/lib/config';
 import { useI18n } from '@/lib/i18n';
+import { GuidedBooking, type ChatCatalog, type Draft } from './GuidedBooking';
 
 const COPY = {
   en: {
     open: 'Book by chat', title: 'Booking assistant', sub: 'AI assistant · replies in seconds', close: 'Close', restart: 'New chat',
     rate: 'Was this chat helpful?', good: 'Yes, satisfied', bad: 'No, not satisfied', thanks: 'Thanks for the feedback',
-    hello: "Hi! I can book your clean right here. What needs cleaning, and where's home?",
-    starters: ['Book a regular clean', 'How much is a deep clean?', 'End of tenancy clean'],
-    placeholder: 'Type your message', send: 'Send', typing: 'Typing', failed: 'That did not go through. Please try again.',
+    hello: 'Hi! Book your clean right here, just tap your answers.', ask: 'You can also type a question.', again: 'Book another clean', change: 'Change details',
+    placeholder: 'Or type a question', send: 'Send', typing: 'Typing', failed: 'That did not go through. Please try again.',
     summary: 'Check your booking', total: 'Total', deposit: 'Deposit to pay now', later: 'Pay after your clean',
     confirm: 'Confirm booking', booked: 'Booked', ref: 'Reference', pay: 'Pay with PayPal', view: 'View my bookings',
     create: 'Create account', login: 'Log in', name: 'Full name', email: 'Email', phone: 'Phone', password: 'Password (8+ characters)',
@@ -25,9 +25,8 @@ const COPY = {
   cn: {
     open: '聊天预约', title: '预约助手', sub: 'AI 助手 · 几秒回复', close: '关闭', restart: '新对话',
     rate: '这次对话对您有帮助吗？', good: '满意', bad: '不满意', thanks: '感谢您的反馈',
-    hello: '您好！我可以直接在这里帮您预约保洁。请问需要打扫什么样的房子？',
-    starters: ['预约日常保洁', '深度保洁多少钱？', '退租保洁'],
-    placeholder: '输入消息', send: '发送', typing: '正在输入', failed: '发送失败，请重试。',
+    hello: '您好！在这里点击选项即可预约保洁。', ask: '也可以直接打字提问。', again: '再预约一次', change: '修改信息',
+    placeholder: '或输入问题', send: '发送', typing: '正在输入', failed: '发送失败，请重试。',
     summary: '请核对预约信息', total: '总价', deposit: '现在支付订金', later: '服务完成后付款',
     confirm: '确认预约', booked: '预约成功', ref: '预约编号', pay: '使用 PayPal 支付', view: '查看我的预约',
     create: '注册账户', login: '登录', name: '姓名', email: '邮箱', phone: '电话', password: '密码（至少8位）',
@@ -35,6 +34,38 @@ const COPY = {
   },
 };
 type Copy = (typeof COPY)['en'];
+
+const DRAFT_KEY = 'hd-chat-draft';
+
+/** Merges what the customer typed into the buttons' answers, ignoring anything that isn't on offer. */
+function applyFill(draft: Draft, v: Record<string, unknown>, catalog: ChatCatalog | null): Draft {
+  const next: Draft = { ...draft, sent: false };
+  if (catalog?.services.some((s) => s.id === v.service_id)) next.serviceId = v.service_id as string;
+  const num = (x: unknown, d: number) => (Number.isInteger(x) && (x as number) >= 0 ? (x as number) : d);
+  if (['bedrooms', 'bathrooms', 'kitchens', 'living_rooms', 'extra_rooms'].some((k) => v[k] !== undefined)) {
+    const r = draft.rooms ?? { bedrooms: 2, bathrooms: 1, kitchens: 1, livingRooms: 1, extraAreas: 0 };
+    next.rooms = {
+      bedrooms: num(v.bedrooms, r.bedrooms),
+      bathrooms: Math.max(1, num(v.bathrooms, r.bathrooms)),
+      kitchens: num(v.kitchens, r.kitchens),
+      livingRooms: num(v.living_rooms, r.livingRooms),
+      extraAreas: num(v.extra_rooms, r.extraAreas),
+    };
+  }
+  if (Array.isArray(v.extras)) {
+    next.extras = (v.extras as { id: string; quantity?: number }[]).filter((e) => catalog?.addons.some((a) => a.id === e.id));
+  }
+  if (typeof v.frequency === 'string' && ['one_off', 'weekly', 'biweekly', 'monthly'].includes(v.frequency)) next.frequency = v.frequency as Draft['frequency'];
+  if (typeof v.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.date)) {
+    next.date = v.date;
+    next.startMin = undefined;
+  }
+  const time = /^(\d{1,2}):(\d{2})$/.exec(String(v.start_time ?? ''));
+  if (time && next.date) next.startMin = Number(time[1]) * 60 + Number(time[2]);
+  const address = Object.fromEntries(['street', 'city', 'postcode'].filter((k) => typeof v[k] === 'string').map((k) => [k, v[k]]));
+  if (Object.keys(address).length) next.details = { ...draft.details, ...address };
+  return next;
+}
 
 const input = 'w-full rounded-xl border border-line bg-white px-3 py-2.5 text-base focus:border-ink';
 
@@ -48,17 +79,49 @@ export function ChatWidget() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const [catalog, setCatalog] = useState<ChatCatalog | null>(null);
+  const [draft, setDraftState] = useState<Draft>({});
+  const started = useRef(false);
+
+  // Answers survive closing the chat and moving between pages in this tab.
+  const setDraft = (d: Draft) => {
+    setDraftState(d);
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+    if (!started.current && d.serviceId) {
+      started.current = true;
+      api('/api/chat/start', { method: 'POST', body: {} }).catch(() => {});
+    }
+  };
 
   const load = () => api<ChatState>('/api/chat').then(setState, () => {});
   useEffect(() => {
     load();
   }, []);
 
+  // Prices and dates are read each time the chat is opened, so admin changes show up.
+  useEffect(() => {
+    if (!open) return;
+    api<ChatCatalog>('/api/catalog').then((cat) => {
+      setCatalog(cat);
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? '{}') as Draft;
+        // Drop answers that are no longer offered.
+        if (!cat.services.some((s) => s.id === saved.serviceId)) delete saved.serviceId;
+        if (saved.extras?.some((e) => !cat.addons.some((a) => a.id === e.id))) delete saved.extras;
+        if (saved.date && saved.date < cat.bookable.first) delete saved.date;
+        if (!saved.date) delete saved.startMin;
+        setDraftState(saved);
+      } catch {
+        setDraftState({});
+      }
+    }, () => {});
+  }, [open]);
+
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
   }, [state?.items.length, streaming, open, busy]);
 
-  if (!state?.enabled) return null;
+  if (!state) return null;
 
   const add = (...items: ChatItem[]) => setState((s) => (s ? { ...s, items: [...s.items, ...items] } : s));
 
@@ -79,6 +142,7 @@ export function ChatWidget() {
       if (!line) return;
       const e = JSON.parse(line) as ChatEvent;
       if (e.t === 'delta') setStreaming((said += e.text));
+      else if (e.t === 'fill') setDraft(applyFill(draft, e.values, catalog));
       else if (e.t === 'item') {
         flush();
         add(e.item);
@@ -118,7 +182,15 @@ export function ChatWidget() {
     if (busy) return;
     await api('/api/chat', { method: 'DELETE' }).catch(() => {});
     setError(null);
+    setDraft({});
+    started.current = false;
     load();
+  }
+
+  async function prepare(input: Record<string, unknown>) {
+    const res = await api<{ items: ChatItem[] }>('/api/chat/prepare', { body: { input, locale } });
+    add(...res.items);
+    setDraft({ ...draft, sent: true });
   }
 
   // Only the newest summary card can still be confirmed.
@@ -126,7 +198,7 @@ export function ChatWidget() {
   const lastBooked = state.items.findLastIndex((i) => i.type === 'booked');
 
   // Ask once there is something to judge: a booking, or a few replies (so people who give up can say so too).
-  const askRating = lastBooked >= 0 || state.items.filter((i) => i.type === 'assistant').length >= 2;
+  const askRating = lastBooked >= 0 || lastProposal >= 0 || state.items.filter((i) => i.type === 'assistant').length >= 2;
 
   if (!open) {
     return (
@@ -159,16 +231,7 @@ export function ChatWidget() {
       </header>
 
       <div ref={logRef} aria-live="polite" className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-[0.95rem]">
-        <Bubble from="assistant">{c.hello}</Bubble>
-        {state.items.length === 0 && (
-          <div className="flex flex-wrap gap-2">
-            {c.starters.map((s) => (
-              <button key={s} type="button" onClick={() => send(s)} className="rounded-full border border-line bg-white px-3.5 py-2 text-sm font-medium hover:border-ink">
-                {s}
-              </button>
-            ))}
-          </div>
-        )}
+        <Bubble from="assistant">{state.ai ? `${c.hello} ${c.ask}` : c.hello}</Bubble>
         {state.items.map((item, i) => {
           if (item.type === 'user' || item.type === 'assistant') {
             return (
@@ -184,10 +247,17 @@ export function ChatWidget() {
                 c={c}
                 locale={locale}
                 proposal={item.proposal}
-                active={i === lastProposal && i > lastBooked}
+                // A refused or changed summary can no longer be confirmed.
+                active={i === lastProposal && i > lastBooked && draft.sent !== false}
+                onStale={() => setDraft({ ...draft, sent: false })}
                 signedIn={state.signedIn}
                 onSignedIn={() => setState((s) => (s ? { ...s, signedIn: true } : s))}
-                onResult={(items) => add(...items)}
+                onResult={(items) => {
+                  add(...items);
+                  // Booked: start fresh next time. Refused (slot or price changed): ask for the time again.
+                  if (items.some((x) => x.type === 'booked')) setDraft({ sent: true });
+                  else setDraft({ ...draft, sent: false, startMin: undefined });
+                }}
               />
             );
           }
@@ -220,6 +290,19 @@ export function ChatWidget() {
         })}
         {streaming && <Bubble from="assistant">{streaming}</Bubble>}
         {busy && !streaming && <p className="animate-pulse text-sm text-muted">{c.typing}…</p>}
+        {catalog && !busy && !draft.sent && <GuidedBooking catalog={catalog} draft={draft} setDraft={setDraft} signedIn={state.signedIn} onPrepare={prepare} />}
+        {draft.sent && !busy && (
+          <div className="flex flex-wrap justify-center gap-2">
+            {draft.serviceId && (
+              <button type="button" onClick={() => setDraft({ ...draft, sent: false, startMin: undefined })} className={buttonClass('secondary', 'sm')}>
+                {c.change}
+              </button>
+            )}
+            <button type="button" onClick={() => setDraft({ details: draft.details })} className={buttonClass('secondary', 'sm')}>
+              {c.again}
+            </button>
+          </div>
+        )}
         {askRating && !busy && (
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-sm text-muted">
             <span>{state.rating === null ? c.rate : c.thanks}</span>
@@ -245,26 +328,28 @@ export function ChatWidget() {
         )}
       </div>
 
-      <form
-        className="flex gap-2 border-t border-line bg-white p-3 sm:rounded-b-3xl"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send(text);
-        }}
-      >
-        <input
-          autoFocus
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          maxLength={1000}
-          placeholder={c.placeholder}
-          aria-label={c.placeholder}
-          className={input}
-        />
-        <button type="submit" disabled={busy || !text.trim()} aria-label={c.send} className={buttonClass('primary', 'sm', 'px-3.5')}>
-          <Send className="size-5" aria-hidden />
-        </button>
-      </form>
+      {state.ai && (
+        <form
+          className="flex gap-2 border-t border-line bg-white p-3 sm:rounded-b-3xl"
+          onSubmit={(e) => {
+            e.preventDefault();
+            send(text);
+          }}
+        >
+          <input
+            autoFocus
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={1000}
+            placeholder={c.placeholder}
+            aria-label={c.placeholder}
+            className={input}
+          />
+          <button type="submit" disabled={busy || !text.trim()} aria-label={c.send} className={buttonClass('primary', 'sm', 'px-3.5')}>
+            <Send className="size-5" aria-hidden />
+          </button>
+        </form>
+      )}
     </section>
   );
 }
@@ -290,6 +375,8 @@ function Summary(props: {
   signedIn: boolean;
   onSignedIn: () => void;
   onResult: (items: ChatItem[]) => void;
+  /** The server no longer has this summary; bring back the form so a fresh one is one tap away. */
+  onStale: () => void;
 }) {
   const { c, proposal, active, signedIn } = props;
   const [mode, setMode] = useState<'create' | 'login'>('create');
@@ -312,8 +399,9 @@ function Summary(props: {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ proposalId: proposal.id, locale: props.locale }),
       });
-      const data = (await res.json()) as { items?: ChatItem[]; error?: string };
+      const data = (await res.json()) as { items?: ChatItem[]; error?: string; field?: string };
       if (data.items) props.onResult(data.items);
+      else if (data.field === 'summary') props.onStale();
       else setError(data.error ?? c.failed);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : c.failed);

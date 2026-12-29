@@ -20,10 +20,13 @@ export type ChatItem =
 export type ChatEvent =
   | { t: 'delta'; text: string }
   | { t: 'item'; item: ChatItem }
+  /** Details the customer typed, to pre-fill the buttons and form. */
+  | { t: 'fill'; values: Record<string, unknown> }
   | { t: 'error'; message: string };
 
 export interface ChatState {
-  enabled: boolean;
+  /** Typed questions are answered only when an AI key is set; the buttons always work. */
+  ai: boolean;
   signedIn: boolean;
   items: ChatItem[];
   /** The visitor's thumbs up (true) or down (false), if given. */
