@@ -58,7 +58,7 @@ export default function App() {
   if (booting) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.white }}>
-        <ActivityIndicator color={COLORS.brand} size="large" />
+        <ActivityIndicator color={COLORS.brandDark} size="large" />
       </View>
     );
   }

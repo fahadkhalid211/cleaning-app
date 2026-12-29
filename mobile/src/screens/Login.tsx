@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 import { login } from '../api';
 import { COLORS } from '../config';
 import type { Me } from '../types';
@@ -27,9 +27,7 @@ export function Login({ onDone }: { onDone: (me: Me) => void }) {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: COLORS.white }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled">
-        <View style={s.badge}>
-          <Text style={s.bolt}>⚡</Text>
-        </View>
+        <Image source={require('../../assets/splash-icon.png')} style={s.badge} accessibilityIgnoresInvertColors />
         <Text style={[text.h1, { textAlign: 'center' }]}>Hoodie Staff</Text>
         <Text style={[text.muted, { textAlign: 'center', marginBottom: 28 }]}>Sign in with the same email and password you use on the website.</Text>
         <ErrorBox message={error} />
@@ -65,7 +63,6 @@ export function Login({ onDone }: { onDone: (me: Me) => void }) {
 
 const s = StyleSheet.create({
   wrap: { flexGrow: 1, justifyContent: 'center', padding: 24 },
-  badge: { alignSelf: 'center', width: 84, height: 84, borderRadius: 42, backgroundColor: COLORS.brand, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
-  bolt: { fontSize: 40 },
+  badge: { alignSelf: 'center', width: 96, height: 96, marginBottom: 16 },
   input: { borderWidth: 1.5, borderColor: COLORS.line, borderRadius: 12, paddingHorizontal: 14, height: 52, fontSize: 17, color: COLORS.ink, marginTop: 6, backgroundColor: COLORS.white },
 });

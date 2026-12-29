@@ -8,13 +8,14 @@ export const API_URL: string = (
 ).replace(/\/+$/, '');
 
 export const COLORS = {
-  brand: '#17d982',
-  brandDark: '#0e8a52',
-  ink: '#04291b',
-  muted: '#5b6b63',
-  line: '#e3e7e5',
-  bg: '#f5f7f6',
+  brand: '#f7fb06',
+  brandDark: '#b80566',
+  ink: '#2a0a1e',
+  muted: '#6a4a5d',
+  line: '#eedfe8',
+  bg: '#fffbfd',
   white: '#ffffff',
+  success: '#067a50',
   error: '#b42318',
   errorBg: '#fdecea',
 };
