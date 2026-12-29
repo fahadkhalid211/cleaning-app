@@ -19,7 +19,7 @@ export const POST = route(async (req) => {
   const session = await loadSession(user);
   const proposal = session?.data.proposal;
   if (!session || !proposal || proposal.id !== body.proposalId) {
-    throw new HttpError(409, 'That summary is out of date. Ask the assistant to show it again.');
+    throw new HttpError(409, 'That summary has expired. Check your details and tap Review my booking.', 'summary');
   }
   const unlock = lockSession(session.id);
   if (!unlock) throw new HttpError(409, 'Still replying to your last message.');

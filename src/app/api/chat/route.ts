@@ -10,10 +10,10 @@ const MAX_MESSAGE = 1000;
 const MAX_TURNS = 40;
 
 export const GET = route(async () => {
-  const enabled = isAgentConfigured();
+  const ai = isAgentConfigured();
   const user = await getSessionUser();
-  const session = enabled ? await loadSession(user) : null;
-  return NextResponse.json({ enabled, signedIn: user?.role === 'customer', items: session?.data.items ?? [], rating: session ? chatRating(session.id) : null } satisfies ChatState);
+  const session = await loadSession(user);
+  return NextResponse.json({ ai, signedIn: user?.role === 'customer', items: session?.data.items ?? [], rating: session ? chatRating(session.id) : null } satisfies ChatState);
 });
 
 export const DELETE = route(async () => {
@@ -59,6 +59,7 @@ export const POST = route(async (req) => {
           data,
           origin,
           locale,
+          fill: (values) => send({ t: 'fill', values }),
           show: (item) => {
             data.items.push(item);
             send({ t: 'item', item });

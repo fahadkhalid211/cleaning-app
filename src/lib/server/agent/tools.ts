@@ -21,6 +21,8 @@ export interface ToolContext {
   locale: 'en' | 'cn';
   /** Shows a card in the chat. */
   show: (item: ChatItem) => void;
+  /** Pre-fills the chat's buttons and form. */
+  fill: (values: Record<string, unknown>) => void;
 }
 
 // Kept terse: the tool definitions are re-sent with every request and count against Groq's token limit.
@@ -55,25 +57,9 @@ export const TOOLS = [
     JOB_REQUIRED,
   ),
   tool(
-    'prepare_booking',
-    'Show the summary card with the Confirm button. Books nothing. Call once all details are known.',
-    {
-      ...JOB_PROPERTIES,
-      date: str('YYYY-MM-DD'),
-      start_time: str('HH:MM, a free time'),
-      street: str(),
-      city: str(),
-      postcode: str(),
-      access_method: { type: 'string', enum: Object.keys(ACCESS_LABEL) },
-      access_notes: str('required unless access_method is home'),
-      has_pets: { type: 'boolean' },
-      notes: str(),
-      referral_code: str(),
-      contact_name: str(),
-      contact_email: str(),
-      contact_phone: str(),
-    },
-    [...JOB_REQUIRED, 'date', 'start_time', 'street', 'city', 'postcode', 'access_method', 'has_pets'],
+    'fill_booking_form',
+    'Pre-fill the booking buttons with details the customer typed. Pass only what they said.',
+    { ...JOB_PROPERTIES, date: str('YYYY-MM-DD'), start_time: str('HH:MM'), street: str(), city: str(), postcode: str() },
   ),
   tool('get_my_bookings', "The signed-in customer's bookings and payment status."),
   tool('send_payment_link', "Show a payment button for the signed-in customer's unpaid booking.", { ref: str('e.g. HD-ABC123') }, ['ref']),
@@ -164,7 +150,7 @@ function checkPriceAndTimes(input: Input, ctx: ToolContext) {
   };
 }
 
-function prepareBooking(input: Input, ctx: ToolContext) {
+export function prepareBooking(input: Input, ctx: ToolContext) {
   const time = /^(\d{1,2}):(\d{2})$/.exec(String(input.start_time ?? ''));
   if (!time) throw new HttpError(400, 'start_time must be HH:MM.');
   const startMin = Number(time[1]) * 60 + Number(time[2]);
@@ -261,8 +247,9 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
   switch (name) {
     case 'check_price_and_times':
       return checkPriceAndTimes(input, ctx);
-    case 'prepare_booking':
-      return prepareBooking(input, ctx);
+    case 'fill_booking_form':
+      ctx.fill(input);
+      return { filled: true };
     case 'get_my_bookings':
       return listForCustomer(getDb(), requireCustomer(ctx).id)
         .slice(0, 10)
