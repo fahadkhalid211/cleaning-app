@@ -1,30 +1,30 @@
 @import "tailwindcss";
 
-/* Palette and type follow the new design: Bricolage Grotesque headings, Figtree body,
-   bright green on a soft mint-white, deep forest ink. brand-strong is a darker green used
-   wherever text sits on/next to the brand colour, so buttons and links pass WCAG AA. */
+/* Palette comes from the logo: bright yellow for fills, magenta (brand-strong) wherever colour is used
+   as text or on white, and a deep plum ink. Bricolage Grotesque headings, Figtree body.
+   Don't use plain "brand" (yellow) for text on a light background: it can't be read. */
 @theme {
-  --color-brand: #17d982;
-  --color-brand-strong: #087a48;
-  --color-brand-deep: #065c38;
-  --color-brand-soft: #c6f3dc;
-  --color-brand-tint: #ddf6ea;
-  --color-forest: #062a1c;
-  /* Forest shades for dark panels (e.g. the hostel bed map). */
-  --color-forest-950: #031a11;
-  --color-forest-800: #0b3a27;
-  --color-forest-700: #134a33;
-  --color-forest-600: #1f5c42;
-  --color-ink: #04291b;
-  --color-muted: #3d6152;
-  --color-line: #d9ebe2;
-  --color-soft: #eef8f3;
-  --color-sand: #eaf5ef;
+  --color-brand: #f7fb06;
+  --color-brand-strong: #b80566;
+  --color-brand-deep: #8a034c;
+  --color-brand-soft: #fbfd9c;
+  --color-brand-tint: #fdfecf;
+  --color-forest: #2b0a1f;
+  /* Dark plum shades for dark panels (e.g. the hostel bed map). */
+  --color-forest-950: #180511;
+  --color-forest-800: #3d102c;
+  --color-forest-700: #4e1a3a;
+  --color-forest-600: #65254c;
+  --color-ink: #2a0a1e;
+  --color-muted: #6a4a5d;
+  --color-line: #eedfe8;
+  --color-soft: #fbf1f7;
+  --color-sand: #f8edf3;
   --color-cream: #fff6dc;
   --color-sky: #e3edff;
   --color-blush: #ffe6e1;
   --color-lilac: #ece6ff;
-  --color-page: #f5fbf8;
+  --color-page: #fffbfd;
   --color-success: #067a50;
   --color-success-soft: #e7f6f0;
   --color-danger: #c42f37;
@@ -36,11 +36,11 @@
   --font-display: var(--nh-font-display), "Bricolage Grotesque", Arial, sans-serif;
 
   --radius-card: 28px;
-  --shadow-card: 0 1px 2px rgb(4 41 27 / 0.04), 0 10px 30px rgb(4 41 27 / 0.07);
-  /* Staff hostel accent: same green as the rest of the site. */
-  --color-hostel: #17d982;
-  --color-hostel-soft: #ddf6ea;
-  --shadow-pop: 0 16px 48px rgb(4 41 27 / 0.16);
+  --shadow-card: 0 1px 2px rgb(42 10 30 / 0.04), 0 10px 30px rgb(42 10 30 / 0.07);
+  /* Staff hostel accent: same yellow as the rest of the site. */
+  --color-hostel: #f7fb06;
+  --color-hostel-soft: #fdfecf;
+  --shadow-pop: 0 16px 48px rgb(42 10 30 / 0.16);
 }
 
 :root {
@@ -115,21 +115,23 @@ details > summary::-webkit-details-marker {
   position: relative;
   display: inline-block;
   flex-shrink: 0;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--color-brand);
+  /* The gem's outline, so the shine never spills outside the badge. */
+  clip-path: polygon(13.1% 13.4%, 15.7% 10.6%, 18.6% 8.6%, 22.0% 7.4%, 25.8% 7.0%, 73.3% 7.0%, 77.2% 7.4%, 80.6% 8.6%, 83.6% 10.6%, 86.2% 13.3%, 95.3% 25.1%, 97.1% 28.2%, 97.6% 31.4%, 97.0% 34.5%, 95.1% 37.6%, 54.8% 88.2%, 52.3% 90.5%, 49.8% 91.3%, 47.3% 90.5%, 44.8% 88.2%, 4.7% 38.1%, 2.8% 35.0%, 2.1% 31.8%, 2.7% 28.6%, 4.4% 25.4%);
 }
 .hd-mark svg {
   display: block;
 }
+.hd-gem {
+  fill: #f7fb06;
+}
+.hd-bolt-face {
+  fill: #d9067b;
+}
+.hd-bolt-shadow {
+  fill: #9c0057;
+  opacity: 0.35;
+}
 .hd-h {
-  fill: var(--color-ink);
-}
-.hd-spark {
-  fill: #fff;
-}
-.hd-h,
-.hd-spark {
   transform-box: fill-box;
   transform-origin: center;
   transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -137,10 +139,6 @@ details > summary::-webkit-details-marker {
 .hd-logo:hover .hd-h,
 .hd-logo:focus-visible .hd-h {
   transform: scale(1.06);
-}
-.hd-logo:hover .hd-spark,
-.hd-logo:focus-visible .hd-spark {
-  transform: rotate(90deg) scale(1.25);
 }
 
 /*

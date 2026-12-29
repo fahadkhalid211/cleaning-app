@@ -316,7 +316,9 @@ export function BookingWizard() {
   const balanceAmount = Math.round((payable - depositAmount) * 100) / 100;
   const deductions = [
     ...(refOff > 0
-      ? [{ label: locale === 'cn' ? `好友推荐优惠（${refInfo.state === 'valid' ? refInfo.firstName : ''}）` : `Referral from ${refInfo.state === 'valid' ? refInfo.firstName : ''}`, amount: refOff }]
+      ? [{ label: refInfo.state === 'valid' && refInfo.firstName
+          ? locale === 'cn' ? `好友推荐优惠（${refInfo.firstName}）` : `Referral from ${refInfo.firstName}`
+          : locale === 'cn' ? '优惠码折扣' : 'Discount code', amount: refOff }]
       : []),
     ...(creditOff > 0 ? [{ label: locale === 'cn' ? '账户余额抵扣' : 'Your Hoodie credit', amount: creditOff }] : []),
   ];
@@ -1008,7 +1010,7 @@ function ReferralBox({
       <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-success/30 bg-success-soft px-4 py-3">
         <p className="text-sm">
           <span className="font-semibold text-success">
-            {cn ? `已使用 ${info.firstName} 的推荐码` : `${info.firstName}'s referral code applied`}
+            {info.firstName ? (cn ? `已使用 ${info.firstName} 的推荐码` : `${info.firstName}'s referral code applied`) : cn ? '已使用优惠码' : 'Discount code applied'}
           </span>
           <span className="block text-muted">
             {cn ? `首次保洁立减 ${formatMoneyShort(info.amount)}` : `${formatMoneyShort(info.amount)} off your first clean`} · {applied}

@@ -928,6 +928,7 @@ function Referrals({ call }: { call: Call }) {
     referrals: ReferralRow[];
     cleanersOwed: { id: number; name: string; owed: number }[];
     links: { id: number; name: string; role: 'customer' | 'cleaner'; code: string; clicks: number; joined: number; rewarded: number }[];
+    customLinks: CustomLink[];
     totals: { clicks: number; referrals: number; pending: number; rewarded: number; rewardsPaid: number; friendDiscounts: number; creditOutstanding: number };
     settings: { friendDiscount: number; referrerReward: number; monthlyRewardCap: number };
   } | null>(null);
@@ -986,6 +987,7 @@ function Referrals({ call }: { call: Call }) {
           </li>
         ))}
       </ul>
+      <CustomLinks call={call} links={data.customLinks} onChange={(next) => setData(next as typeof data)} />
       {payError && <Alert tone="error">{payError}</Alert>}
       {data.cleanersOwed.length > 0 && (
         <Card>
@@ -1065,6 +1067,101 @@ function Referrals({ call }: { call: Call }) {
         )}
       </Card>
     </div>
+  );
+}
+
+interface CustomLink {
+  id: number;
+  code: string;
+  label: string;
+  discount: number;
+  active: number;
+  clicks: number;
+  booked: number;
+  ownerName: string | null;
+}
+
+function CustomLinks({ call, links, onChange }: { call: Call; links: CustomLink[]; onChange: (data: unknown) => void }) {
+  const empty = { code: '', label: '', discount: '10', ownerEmail: '' };
+  const [form, setForm] = useState(empty);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState<number | null>(null);
+
+  async function send(method: 'POST' | 'PATCH', body: Record<string, unknown>) {
+    setBusy(true);
+    setError(null);
+    try {
+      onChange(await call<unknown>('/api/admin/referrals/links', { method, body }));
+      if (method === 'POST') setForm(empty);
+    } catch (e) {
+      setError((e as ApiError).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copy(l: CustomLink) {
+    const url = `${window.location.origin}/en/r/${l.code}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(l.id);
+    } catch {
+      window.prompt('Copy this link', url);
+    }
+  }
+
+  const input = 'mt-1 w-full min-h-11 rounded-xl border border-line bg-white px-3';
+  const field = (key: keyof typeof empty, label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
+    <label className="block text-sm font-semibold">
+      {label}
+      <input className={input} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} {...props} />
+    </label>
+  );
+
+  return (
+    <Card className="p-5">
+      <h2 className="text-xl font-semibold">Custom links</h2>
+      <p className="mt-1 text-muted">Leave the email empty for a campaign. Add a customer or cleaner&apos;s email to give them this code and the usual reward.</p>
+      <form
+        className="mt-4 grid gap-3 sm:grid-cols-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          send('POST', { ...form, discount: Number(form.discount) });
+        }}
+      >
+        {field('code', 'Code (4 to 12 letters or numbers)', { required: true, maxLength: 12, placeholder: 'FLYER10' })}
+        {field('discount', 'Discount for the new customer (£)', { required: true, type: 'number', min: 1, max: 100, step: '0.01' })}
+        {field('label', 'Name (only you see it)', { maxLength: 60, placeholder: 'Spring flyers' })}
+        {field('ownerEmail', 'Person’s email (optional)', { type: 'email' })}
+        <div className="sm:col-span-2">
+          <Button type="submit" loading={busy}>Create link</Button>
+        </div>
+      </form>
+      {error && <div className="mt-3"><Alert tone="error">{error}</Alert></div>}
+      {links.length > 0 && (
+        <ul className="mt-5 divide-y divide-line">
+          {links.map((l) => (
+            <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+              <div>
+                <p className="font-semibold break-all">
+                  /r/{l.code} · {formatMoney(l.discount)} off{!l.active && <span className="text-muted"> · Off</span>}
+                </p>
+                <p className="text-sm text-muted">
+                  {l.label} · {l.ownerName ?? 'Campaign'} · {l.clicks} clicks · {l.booked} booked
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" variant="secondary" onClick={() => copy(l)}>{copied === l.id ? 'Copied' : 'Copy link'}</Button>
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => send('PATCH', { id: l.id, active: !l.active })}>
+                  {l.active ? 'Turn off' : 'Turn on'}
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 

@@ -41,9 +41,9 @@ export function getOrCreateCode(db: DatabaseSync, userId: number): string {
   for (let attempt = 0; attempt < 20; attempt++) {
     const tail = Array.from({ length: attempt < 10 ? 3 : 5 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
     const code = `${stem}${tail}`;
-    const taken = db.prepare('SELECT 1 FROM users WHERE referral_code = ?').get(code);
+    const taken = codeTaken(db, code);
     if (!taken) {
-      db.prepare('UPDATE users SET referral_code = ? WHERE id = ? AND referral_code IS NULL').run(code, userId);
+db.prepare('UPDATE users SET referral_code = ? WHERE id = ? AND referral_code IS NULL').run(code, userId);
       return (db.prepare('SELECT referral_code FROM users WHERE id = ?').get(userId) as { referral_code: string }).referral_code;
     }
   }
@@ -65,10 +65,47 @@ export function findReferrer(db: DatabaseSync, code: string | null): Referrer | 
   );
 }
 
+const codeTaken = (db: DatabaseSync, code: string) =>
+  !!db.prepare('SELECT 1 FROM users WHERE referral_code = ? UNION ALL SELECT 1 FROM referral_links WHERE code = ?').get(code, code);
+
+/** What a code gives, whether it is someone's own code or a custom link. No referrer means a campaign. */
+export function resolveCode(db: DatabaseSync, code: string | null): { referrer: Referrer | null; discount: number; linkId: number | null } | null {
+  if (!code) return null;
+  const link = db.prepare('SELECT id, owner_id AS ownerId, discount, active FROM referral_links WHERE code = ?').get(code) as
+    | { id: number; ownerId: number | null; discount: number; active: number }
+    | undefined;
+  if (!link) {
+    const referrer = findReferrer(db, code);
+    return referrer ? { referrer, discount: REFERRAL.friendDiscount, linkId: null } : null;
+  }
+  if (!link.active) return null;
+  if (link.ownerId === null) return { referrer: null, discount: link.discount, linkId: link.id };
+  const owner = db.prepare('SELECT id, name, phone FROM users WHERE id = ? AND active = 1').get(link.ownerId) as Referrer | undefined;
+  return owner ? { referrer: owner, discount: link.discount, linkId: link.id } : null;
+}
+
+/** The discount this customer has already been given, through either a referral or a campaign. */
+function existingDiscount(db: DatabaseSync, userId: number) {
+  const r = db.prepare('SELECT status, booking_ref, discount FROM referrals WHERE friend_id = ?').get(userId) as
+    | { status: string; booking_ref: string | null; discount: number | null }
+    | undefined;
+  if (r) return { table: 'referrals' as const, pending: r.status === 'pending', bookingRef: r.booking_ref, discount: r.discount ?? REFERRAL.friendDiscount };
+  const c = db.prepare('SELECT booking_ref, discount FROM campaign_uses WHERE friend_id = ?').get(userId) as
+    | { booking_ref: string | null; discount: number }
+    | undefined;
+  if (!c) return null;
+  // A campaign discount is spent once a clean is completed.
+  const done = !!db.prepare("SELECT 1 FROM bookings WHERE customer_id = ? AND status = 'completed' LIMIT 1").get(userId);
+  return { table: 'campaign_uses' as const, pending: !done, bookingRef: c.booking_ref, discount: c.discount };
+}
+
 /** Counts one opened link. The owner checking their own link doesn't count. */
 export function recordClick(db: DatabaseSync, rawCode: unknown, visitorId: number | null) {
-  const referrer = findReferrer(db, normalizeCode(rawCode));
-  if (!referrer || referrer.id === visitorId) return;
+  const found = resolveCode(db, normalizeCode(rawCode));
+  if (!found || (found.referrer && found.referrer.id === visitorId)) return;
+  if (found.linkId) db.prepare('UPDATE referral_links SET clicks = clicks + 1 WHERE id = ?').run(found.linkId);
+  const { referrer } = found;
+  if (!referrer) return;
   db.prepare(
     'INSERT INTO referral_clicks (user_id, day, clicks) VALUES (?, ?, 1) ON CONFLICT (user_id, day) DO UPDATE SET clicks = clicks + 1',
   ).run(referrer.id, nowInBusinessTz().date);
@@ -95,27 +132,32 @@ export const REASON_TEXT: Record<IneligibleReason, string> = {
 /** Read-only check used by the booking page before the booking is made. */
 export function checkCode(db: DatabaseSync, rawCode: unknown, userId: number | null) {
   const code = normalizeCode(rawCode);
-  const referrer = findReferrer(db, code);
-  if (!referrer) return { valid: false as const, reason: 'invalid' as IneligibleReason };
-  const firstName = referrer.name.split(' ')[0];
+  const found = resolveCode(db, code);
+  if (!found) return { valid: false as const, reason: 'invalid' as IneligibleReason };
+  // Empty for a campaign link: there is nobody to name.
+  const firstName = found.referrer?.name.split(' ')[0] ?? '';
   if (userId) {
-    if (referrer.id === userId) return { valid: false as const, reason: 'own_code' as IneligibleReason };
-    const existing = db.prepare('SELECT status FROM referrals WHERE friend_id = ?').get(userId) as { status: string } | undefined;
+    if (found.referrer?.id === userId) return { valid: false as const, reason: 'own_code' as IneligibleReason };
+    const existing = existingDiscount(db, userId);
     if (existing) {
-      return existing.status === 'pending'
-        ? { valid: true as const, code, firstName, amount: REFERRAL.friendDiscount }
+      return existing.pending
+        ? { valid: true as const, code, firstName, amount: existing.discount }
         : { valid: false as const, reason: 'not_new' as IneligibleReason };
     }
     if (hasActiveOrDoneBookings(db, userId)) return { valid: false as const, reason: 'not_new' as IneligibleReason };
   }
-  return { valid: true as const, code, firstName, amount: REFERRAL.friendDiscount };
+  return { valid: true as const, code, firstName, amount: found.discount };
 }
 
 export interface DeductionPlan {
   referralDiscount: number;
   creditUsed: number;
-  /** Reuse an existing pending referral, or create one for this referrer. */
-  referral: { existingId: number } | { referrerId: number } | null;
+  /** Reuse a discount already given, or record a new referral or campaign use. */
+  referral:
+    | { existing: 'referrals' | 'campaign_uses' }
+    | { referrerId: number; discount: number; linkId: number | null }
+    | { linkId: number; discount: number }
+    | null;
   referralNote: IneligibleReason | null;
 }
 
@@ -129,18 +171,18 @@ export function planDeductions(
   const plan: DeductionPlan = { referralDiscount: 0, creditUsed: 0, referral: null, referralNote: null };
   let remaining = booking.total;
 
-  const existing = db.prepare('SELECT id, status, booking_ref FROM referrals WHERE friend_id = ?').get(customerId) as
-    | { id: number; status: string; booking_ref: string | null }
-    | undefined;
+  const existing = existingDiscount(db, customerId);
+  let discount = 0;
 
   if (existing) {
     // Already referred: the discount follows the first booking that is still live.
-    if (existing.status === 'pending') {
-      const held = existing.booking_ref
-        ? db.prepare("SELECT 1 FROM bookings WHERE ref = ? AND status <> 'cancelled'").get(existing.booking_ref)
+    if (existing.pending) {
+      const held = existing.bookingRef
+        ? db.prepare("SELECT 1 FROM bookings WHERE ref = ? AND status <> 'cancelled'").get(existing.bookingRef)
         : null;
       if (!held && !hasActiveOrDoneBookings(db, customerId)) {
-        plan.referral = { existingId: existing.id };
+        plan.referral = { existing: existing.table };
+        discount = existing.discount;
       } else if (rawCode) {
         plan.referralNote = 'already_referred';
       }
@@ -148,7 +190,8 @@ export function planDeductions(
       plan.referralNote = 'not_new';
     }
   } else if (rawCode) {
-    const referrer = findReferrer(db, normalizeCode(rawCode));
+    const found = resolveCode(db, normalizeCode(rawCode));
+    const referrer = found?.referrer ?? null;
     const me = db.prepare('SELECT phone FROM users WHERE id = ?').get(customerId) as { phone: string };
     const street = normStreet(booking.street);
     const postcode = normPostcode(booking.postcode);
@@ -159,17 +202,20 @@ export function planDeductions(
           .all(...args) as { street: string; postcode: string }[]
       ).some((b) => normPostcode(b.postcode) === postcode && normStreet(b.street) === street);
 
-    if (!referrer) plan.referralNote = 'invalid';
-    else if (referrer.id === customerId || (normPhone(me.phone) && normPhone(me.phone) === normPhone(referrer.phone))) {
+    if (!found) plan.referralNote = 'invalid';
+    else if (referrer && (referrer.id === customerId || (normPhone(me.phone) && normPhone(me.phone) === normPhone(referrer.phone)))) {
       plan.referralNote = 'own_code';
     } else if (hasActiveOrDoneBookings(db, customerId)) plan.referralNote = 'not_new';
-    else if (sameAddress('customer_id = ?', referrer.id)) plan.referralNote = 'own_code';
+    else if (referrer && sameAddress('customer_id = ?', referrer.id)) plan.referralNote = 'own_code';
     else if (sameAddress('referral_discount > 0')) plan.referralNote = 'household';
-    else plan.referral = { referrerId: referrer.id };
+    else {
+      discount = found.discount;
+      plan.referral = referrer ? { referrerId: referrer.id, discount, linkId: found.linkId } : { linkId: found.linkId!, discount };
+    }
   }
 
   if (plan.referral) {
-    plan.referralDiscount = round2(Math.min(REFERRAL.friendDiscount, remaining));
+    plan.referralDiscount = round2(Math.min(discount, remaining));
     remaining = round2(remaining - plan.referralDiscount);
   }
 
@@ -181,11 +227,15 @@ export function planDeductions(
 /** Records the referral and the credit spent, once the booking row exists. */
 export function commitDeductions(db: DatabaseSync, customerId: number, ref: string, plan: DeductionPlan) {
   if (plan.referral) {
-    if ('existingId' in plan.referral) {
-      db.prepare('UPDATE referrals SET booking_ref = ? WHERE id = ?').run(ref, plan.referral.existingId);
+    const r = plan.referral;
+    if ('existing' in r) {
+      db.prepare(`UPDATE ${r.existing} SET booking_ref = ? WHERE friend_id = ?`).run(ref, customerId);
+    } else if ('referrerId' in r) {
+      db.prepare('INSERT INTO referrals (referrer_id, friend_id, booking_ref, discount, link_id) VALUES (?, ?, ?, ?, ?)').run(r.referrerId, customerId, ref, r.discount, r.linkId);
+      audit(customerId, 'referral.joined', `${ref} referred by user ${r.referrerId}`);
     } else {
-      db.prepare('INSERT INTO referrals (referrer_id, friend_id, booking_ref) VALUES (?, ?, ?)').run(plan.referral.referrerId, customerId, ref);
-      audit(customerId, 'referral.joined', `${ref} referred by user ${plan.referral.referrerId}`);
+      db.prepare('INSERT INTO campaign_uses (friend_id, link_id, discount, booking_ref) VALUES (?, ?, ?, ?)').run(customerId, r.linkId, r.discount, ref);
+      audit(customerId, 'campaign.joined', `${ref} through link ${r.linkId}`);
     }
   }
   if (plan.creditUsed > 0) {
@@ -215,6 +265,7 @@ export function releaseOnCancel(db: DatabaseSync, b: BookingMoney) {
   }
   if (disc > 0) {
     db.prepare("UPDATE referrals SET booking_ref = NULL WHERE friend_id = ? AND booking_ref = ? AND status = 'pending'").run(b.customer_id, b.ref);
+    db.prepare('UPDATE campaign_uses SET booking_ref = NULL WHERE friend_id = ? AND booking_ref = ?').run(b.customer_id, b.ref);
   }
   if (credit > 0 || disc > 0) {
     db.prepare('UPDATE bookings SET credit_used = 0, referral_discount = 0, total = ? WHERE id = ?').run(round2(b.total + credit + disc), b.id);
@@ -293,7 +344,8 @@ export function listReferralsForAdmin(db: DatabaseSync) {
   const totals = db
     .prepare(
       `SELECT
-         (SELECT COALESCE(SUM(clicks), 0) FROM referral_clicks) AS clicks,
+         (SELECT COALESCE(SUM(clicks), 0) FROM referral_clicks)
+           + (SELECT COALESCE(SUM(clicks), 0) FROM referral_links WHERE owner_id IS NULL) AS clicks,
          (SELECT COUNT(*) FROM referrals) AS referrals,
          (SELECT COUNT(*) FROM referrals WHERE status = 'pending') AS pending,
          (SELECT COUNT(*) FROM referrals WHERE status = 'rewarded') AS rewarded,
@@ -319,7 +371,53 @@ export function listReferralsForAdmin(db: DatabaseSync) {
         ORDER BY k.clicks DESC, u.name LIMIT 100`,
     )
     .all();
-  return { referrals: rows, totals, links, cleanersOwed, settings: REFERRAL };
+  const customLinks = db
+    .prepare(
+      `SELECT l.id, l.code, l.label, l.discount, l.active, l.clicks, u.name AS ownerName,
+              (SELECT COUNT(*) FROM campaign_uses c WHERE c.link_id = l.id AND c.booking_ref IS NOT NULL)
+              + (SELECT COUNT(*) FROM referrals r WHERE r.link_id = l.id AND r.booking_ref IS NOT NULL) AS booked
+         FROM referral_links l LEFT JOIN users u ON u.id = l.owner_id
+        ORDER BY l.id DESC`,
+    )
+    .all();
+  return { referrals: rows, totals, links, customLinks, cleanersOwed, settings: REFERRAL };
+}
+
+export const MAX_LINK_DISCOUNT = 100;
+
+/** A custom link: a campaign, or (with an owner's email) a chosen code for one customer or cleaner. */
+export function createReferralLink(adminId: number, input: Record<string, unknown>) {
+  const raw = typeof input.code === 'string' ? input.code.trim().toUpperCase() : '';
+  if (!/^[A-Z0-9]{4,12}$/.test(raw)) throw new HttpError(400, 'The code must be 4 to 12 letters or numbers, with no spaces.', 'code');
+  const label = typeof input.label === 'string' ? input.label.trim().slice(0, 60) : '';
+  const discount = typeof input.discount === 'number' ? round2(input.discount) : NaN;
+  if (!(discount >= 1 && discount <= MAX_LINK_DISCOUNT)) {
+    throw new HttpError(400, `The discount must be between £1 and £${MAX_LINK_DISCOUNT}.`, 'discount');
+  }
+  const email = typeof input.ownerEmail === 'string' ? input.ownerEmail.trim() : '';
+  transaction((db) => {
+    let ownerId: number | null = null;
+    if (email) {
+      const owner = db
+        .prepare("SELECT id FROM users WHERE email = ? COLLATE NOCASE AND role IN ('customer', 'cleaner') AND active = 1")
+        .get(email) as { id: number } | undefined;
+      if (!owner) throw new HttpError(404, 'No active customer or cleaner has that email.', 'ownerEmail');
+      ownerId = owner.id;
+    }
+    if (codeTaken(db, raw)) throw new HttpError(409, 'That code is already in use.', 'code');
+    db.prepare('INSERT INTO referral_links (code, label, owner_id, discount) VALUES (?, ?, ?, ?)').run(raw, label || raw, ownerId, discount);
+    audit(adminId, 'referral.link_created', `${raw} £${discount}${ownerId ? ` for user ${ownerId}` : ''}`);
+  });
+}
+
+/** Links are switched off rather than deleted, so their history stays. */
+export function setReferralLinkActive(adminId: number, id: unknown, active: unknown) {
+  if (typeof id !== 'number' || typeof active !== 'boolean') throw new HttpError(400, 'Invalid request.');
+  transaction((db) => {
+    const res = db.prepare('UPDATE referral_links SET active = ? WHERE id = ?').run(active ? 1 : 0, id);
+    if (!res.changes) throw new HttpError(404, 'Link not found.');
+    audit(adminId, 'referral.link_updated', `link ${id} ${active ? 'on' : 'off'}`);
+  });
 }
 
 /**

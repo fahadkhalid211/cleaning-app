@@ -1,14 +1,14 @@
 /* Preview home page only. Everything here is scoped to .root so it can't leak into the live site. */
 
 .root {
-  --nh-bg: #f5fbf8;
-  --nh-ink: #04291b;
-  --nh-muted: #3d6152;
-  --nh-line: #d9ebe2;
-  --nh-mint: #ddf6ea;
-  --nh-green: #17d982;
-  --nh-green-deep: #0b8f55;
-  --nh-forest: #062a1c;
+  --nh-bg: #fffbfd;
+  --nh-ink: #2a0a1e;
+  --nh-muted: #6a4a5d;
+  --nh-line: #eedfe8;
+  --nh-mint: #fdfecf;
+  --nh-green: #f7fb06;
+  --nh-green-deep: #b80566;
+  --nh-forest: #2b0a1f;
   --nh-cream: #fff6dc;
   --nh-sky: #e3edff;
   --nh-blush: #ffe6e1;
@@ -151,7 +151,7 @@
 }
 .lift:hover {
   transform: translateY(-6px);
-  box-shadow: 0 24px 50px -24px rgb(4 41 27 / 0.35);
+  box-shadow: 0 24px 50px -24px rgb(42 10 30 / 0.35);
 }
 .dots span {
   display: inline-block;
