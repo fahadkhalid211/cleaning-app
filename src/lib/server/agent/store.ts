@@ -7,6 +7,7 @@ import { getDb } from '../db';
 
 const COOKIE = 'hd_chat';
 const TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const MAX_ITEMS = 200;
 
 export interface Proposal extends ChatProposal {
   /** The booking form body; re-validated and re-priced when the customer confirms. */
@@ -59,6 +60,8 @@ export async function createSession(user: SessionUser | null): Promise<ChatSessi
 }
 
 export function saveSession(s: ChatSession) {
+  // Bounds what one visitor can make us store by tapping Review again and again.
+  if (s.data.items.length > MAX_ITEMS) s.data.items = s.data.items.slice(-MAX_ITEMS);
   getDb()
     .prepare(
       `INSERT INTO chat_sessions (id, user_id, data_json, updated_at) VALUES (?, ?, ?, ?)

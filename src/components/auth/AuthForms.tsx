@@ -142,8 +142,7 @@ export function RegisterForm() {
 }
 
 export function CleanerRegisterForm() {
-  const router = useRouter();
-  const params = useSearchParams();
+  const [sent, setSent] = useState(false);
   const [f, setF] = useState({ name: '', email: '', phone: '', password: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -156,8 +155,7 @@ export function CleanerRegisterForm() {
     setBusy(true);
     try {
       await api('/api/auth/register-cleaner', { body: f });
-      router.replace(safeNext(params.get('next'), '/cleaner'));
-      router.refresh();
+      setSent(true);
     } catch (err) {
       const ae = err as ApiError;
       if (ae.field) setErrors({ [ae.field]: ae.message });
@@ -167,6 +165,14 @@ export function CleanerRegisterForm() {
   }
 
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+
+  if (sent) {
+    return (
+      <Alert tone="success" title="Application received">
+        The office will check your details and activate your account. After that you can log in with your email and password.
+      </Alert>
+    );
+  }
 
   return (
     <form onSubmit={onSubmit} className="space-y-5" noValidate>

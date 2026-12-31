@@ -2,6 +2,7 @@ import 'server-only';
 import { getDb, transaction, audit } from './db';
 import { HttpError } from './http';
 import { HOSTEL_ADDONS_SEED } from '@/lib/hostel-seed';
+import { nowInBusinessTz } from '@/lib/dates';
 import type { HostelAddon, HostelBed, HostelBookingView, HostelRoom, HostelRoomType } from '@/lib/types';
 
 export function listHostelRooms(): HostelRoom[] {
@@ -140,8 +141,7 @@ export function createHostelBooking(
     throw new HttpError(400, 'Dates must be in YYYY-MM-DD format.');
   }
 
-  const todayStr = new Date().toISOString().slice(0, 10);
-  if (draft.checkIn < todayStr) {
+  if (draft.checkIn < nowInBusinessTz().date) {
     throw new HttpError(400, 'Check-in date cannot be in the past.');
   }
   if (draft.checkIn >= draft.checkOut) {
@@ -467,7 +467,8 @@ export function cancelHostelBooking(customerId: number, ref: string): void {
     | undefined;
 
   if (!booking) throw new HttpError(404, 'Hostel stay not found.');
-  if (booking.customer_id !== customerId) throw new HttpError(403, 'You do not have access to this booking.');
+  // Same 404 as a missing one, so references can't be probed.
+  if (booking.customer_id !== customerId) throw new HttpError(404, 'Hostel stay not found.');
   if (booking.status === 'cancelled') throw new HttpError(400, 'Stay is already cancelled.');
 
   transaction((txDb) => {

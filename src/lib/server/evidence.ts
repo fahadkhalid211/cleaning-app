@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Transform } from 'node:stream';
+import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { DatabaseSync } from 'node:sqlite';
 import { audit, getDb } from './db';
@@ -184,7 +184,6 @@ export async function saveUpload(input: UploadInput): Promise<MediaView> {
   });
 
   try {
-    const { Readable } = await import('node:stream');
     await pipeline(Readable.fromWeb(input.body as import('node:stream/web').ReadableStream), watch, fs.createWriteStream(full, { flags: 'wx' }));
     if (size === 0 || !looksLike(input.mime, head)) throw new HttpError(400, `That is not a valid ${input.kind === 'photo' ? 'photo' : 'video'} file.`);
   } catch (err) {

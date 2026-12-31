@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { ChatItem } from '@/lib/chat-types';
-import { BRAND, formatMoney } from '@/lib/config';
+import { formatMoney } from '@/lib/config';
 import { addDays } from '@/lib/dates';
 import { countChatBooking, loadSession, lockSession, saveSession } from '@/lib/server/agent/store';
 import { nextFreeDates } from '@/lib/server/agent/tools';
@@ -8,7 +8,7 @@ import { requireUser } from '@/lib/server/auth';
 import { createBooking, parseDraft } from '@/lib/server/bookings';
 import { getCatalog } from '@/lib/server/catalog';
 import { clientIp, HttpError, rateLimit, readJson, route } from '@/lib/server/http';
-import { calculateDeposit, createCheckoutSession, isPayPalConfigured } from '@/lib/server/paypal';
+import { calculateDeposit, createCheckoutSession, isPayPalConfigured, siteOrigin } from '@/lib/server/paypal';
 
 // The only place the chat creates a booking: the customer pressed Confirm on the summary card.
 // No AI involved; it is priced and clash-checked exactly like the booking form.
@@ -68,7 +68,7 @@ export const POST = route(async (req) => {
           totalAmount: created.total,
           depositAmount: created.depositAmount,
           date: draft.date,
-          origin: req.headers.get('origin') || process.env.NEXT_PUBLIC_APP_URL || BRAND.url,
+          origin: siteOrigin(req),
           locale: body.locale === 'cn' ? 'cn' : 'en',
         });
       } catch (err) {

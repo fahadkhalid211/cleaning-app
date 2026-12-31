@@ -29,8 +29,11 @@ export async function registerCustomer(body: Record<string, unknown>): Promise<n
   return id;
 }
 
-/** Creates a cleaner account and logs them in. */
-export async function registerCleaner(body: Record<string, unknown>): Promise<number> {
+/**
+ * A cleaner applying to join. The account starts inactive: a cleaner sees customers' addresses and
+ * how to get into their homes, so an admin must activate it (Cleaners tab) before it can be used.
+ */
+export function registerCleaner(body: Record<string, unknown>): number {
   const name = v.text(body.name, 'name', 'Your name', { min: 2, max: 80 });
   const email = v.email(body.email);
   const phone = v.phone(body.phone);
@@ -39,7 +42,7 @@ export async function registerCleaner(body: Record<string, unknown>): Promise<nu
   let id: number;
   try {
     const res = getDb()
-      .prepare("INSERT INTO users (role, name, email, phone, password_hash, active) VALUES ('cleaner', ?, ?, ?, ?, 1)")
+      .prepare("INSERT INTO users (role, name, email, phone, password_hash, active) VALUES ('cleaner', ?, ?, ?, ?, 0)")
       .run(name, email, phone, hashPassword(password));
     id = Number(res.lastInsertRowid);
   } catch (err) {
@@ -48,8 +51,7 @@ export async function registerCleaner(body: Record<string, unknown>): Promise<nu
     }
     throw err;
   }
-  audit(id, 'cleaner.register', email);
-  await startSession({ id, role: 'cleaner' });
+  audit(id, 'cleaner.register', `${email} (waiting for approval)`);
   return id;
 }
 
