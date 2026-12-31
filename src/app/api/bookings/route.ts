@@ -5,7 +5,7 @@ import { createBooking, listForCustomer, parseDraft } from '@/lib/server/booking
 import { getCatalog } from '@/lib/server/catalog';
 import { getDb } from '@/lib/server/db';
 import { clientIp, HttpError, rateLimit, readJson, route } from '@/lib/server/http';
-import { calculateDeposit, createCheckoutSession, isPayPalConfigured } from '@/lib/server/paypal';
+import { calculateDeposit, createCheckoutSession, isPayPalConfigured, siteOrigin } from '@/lib/server/paypal';
 
 export const GET = route(async () => {
   const user = await requireUser('customer');
@@ -26,6 +26,7 @@ export const POST = route(async (req) => {
   let customerId = user?.id;
   if (!customerId) {
     if (!body.account || typeof body.account !== 'object') throw new HttpError(401, 'Please create an account or log in to book.');
+    rateLimit(`register:${clientIp(req)}`, 10, 60 * 60 * 1000);
     customerId = await registerCustomer(body.account as Record<string, unknown>);
   }
 
@@ -38,7 +39,7 @@ export const POST = route(async (req) => {
 
   let checkoutUrl: string | null = null;
   if (isPayPalConfigured() && total > 0) {
-    const origin = req.headers.get('origin') || process.env.NEXT_PUBLIC_APP_URL || 'https://hoodie.services';
+    const origin = siteOrigin(req);
     const referer = req.headers.get('referer') || '';
     const locale = referer.includes('/cn') ? 'cn' : 'en';
     checkoutUrl = await createCheckoutSession({

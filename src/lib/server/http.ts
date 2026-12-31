@@ -46,9 +46,24 @@ function assertSameOrigin(req: Request) {
   if (!host || originHost !== host) throw new HttpError(403, 'Request blocked.');
 }
 
+/** Reads the body, giving up as soon as it passes the limit instead of buffering all of it first. */
+export async function readText(req: Request, maxBytes: number): Promise<string> {
+  const tooLarge = () => new HttpError(413, 'Request is too large.');
+  if (Number(req.headers.get('content-length')) > maxBytes) throw tooLarge();
+  if (!req.body) return '';
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  // Leaving the loop early cancels the rest of the upload.
+  for await (const chunk of req.body as unknown as AsyncIterable<Uint8Array>) {
+    size += chunk.length;
+    if (size > maxBytes) throw tooLarge();
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
 export async function readJson(req: Request, maxBytes = 16 * 1024): Promise<Record<string, unknown>> {
-  const text = await req.text();
-  if (text.length > maxBytes) throw new HttpError(413, 'Request is too large.');
+  const text = await readText(req, maxBytes);
   try {
     const data = JSON.parse(text);
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error();

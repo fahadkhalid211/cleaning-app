@@ -2,8 +2,10 @@ import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/server/auth';
 import { clientIp, HttpError, rateLimit, readJson, route } from '@/lib/server/http';
 import { createHostelBooking, getHostelRoom, getHostelBeds, listHostelBookingsForCustomer } from '@/lib/server/hostel';
-import { calculateDeposit, HOSTEL_DEPOSIT_PERCENT, createCheckoutSession, isPayPalConfigured } from '@/lib/server/paypal';
+import { calculateDeposit, HOSTEL_DEPOSIT_PERCENT, createCheckoutSession, isPayPalConfigured, siteOrigin } from '@/lib/server/paypal';
 import { HOSTEL_ADDONS_SEED } from '@/lib/hostel-seed';
+import * as v from '@/lib/server/validate';
+import { isValidDate, nowInBusinessTz } from '@/lib/dates';
 
 interface HostelBookingRequestBody {
   roomId?: string;
@@ -37,22 +39,22 @@ export const POST = route(async (req) => {
   const bedId = String(body.bedId || '');
   const checkIn = String(body.checkIn || '');
   const checkOut = String(body.checkOut || '');
-  const guestName = String(body.guestName || user.name || '');
-  const guestEmail = String(body.guestEmail || user.email || '');
-  const guestPhone = String(body.guestPhone || user.phone || '');
+  const guestName = v.text(body.guestName || user.name, 'guestName', 'Guest name', { max: 80 });
+  const guestEmail = v.email(body.guestEmail || user.email, 'guestEmail');
+  const guestPhone = v.text(body.guestPhone || user.phone, 'guestPhone', 'Phone number', { max: 25, optional: true });
+  const guestGender = v.text(body.guestGender, 'guestGender', 'Gender', { max: 20, optional: true });
+  const eta = v.text(body.eta, 'eta', 'Arrival time', { max: 40, optional: true });
+  const specialRequests = v.text(body.specialRequests, 'specialRequests', 'Requests', { max: 500, optional: true });
 
-  if (!roomId || !bedId || !checkIn || !checkOut || !guestName || !guestEmail) {
+  if (!roomId || !bedId || !checkIn || !checkOut) {
     throw new HttpError(400, 'Missing required booking details.');
   }
 
-  // Strict YYYY-MM-DD date validation
-  const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
-  if (!DATE_REGEX.test(checkIn) || !DATE_REGEX.test(checkOut)) {
+  if (!isValidDate(checkIn) || !isValidDate(checkOut)) {
     throw new HttpError(400, 'Dates must be in YYYY-MM-DD format.');
   }
 
-  const todayStr = new Date().toISOString().slice(0, 10);
-  if (checkIn < todayStr) {
+  if (checkIn < nowInBusinessTz().date) {
     throw new HttpError(400, 'Check-in date cannot be in the past.');
   }
 
@@ -99,9 +101,9 @@ export const POST = route(async (req) => {
       guestName,
       guestEmail,
       guestPhone,
-      guestGender: body.guestGender,
-      eta: body.eta,
-      specialRequests: body.specialRequests,
+      guestGender,
+      eta,
+      specialRequests,
       addons: verifiedAddons,
     },
     depositAmount,
@@ -109,7 +111,7 @@ export const POST = route(async (req) => {
 
   let checkoutUrl: string | null = null;
   if (isPayPalConfigured()) {
-    const origin = req.headers.get('origin') || process.env.NEXT_PUBLIC_APP_URL || 'https://hoodie.services';
+    const origin = siteOrigin(req);
     const referer = req.headers.get('referer') || '';
     const locale = referer.includes('/cn') ? 'cn' : 'en';
     checkoutUrl = await createCheckoutSession({

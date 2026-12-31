@@ -1,9 +1,18 @@
 import { NextResponse } from 'next/server';
 import { recordPayment, verifyWebhook } from '@/lib/server/paypal';
 import { getDb } from '@/lib/server/db';
+import { clientIp, HttpError, rateLimit, readText } from '@/lib/server/http';
 
 export async function POST(req: Request) {
-  const rawBody = await req.text();
+  // Anyone can call this address, and each call asks PayPal to check the signature.
+  let rawBody: string;
+  try {
+    rateLimit(`paypal-webhook:${clientIp(req)}`, 300, 60 * 1000);
+    rawBody = await readText(req, 64 * 1024);
+  } catch (err) {
+    if (!(err instanceof HttpError)) throw err;
+    return new NextResponse(err.message, { status: err.status });
+  }
   let event: {
     event_type?: string;
     resource?: { id?: string; custom_id?: string; amount?: { value: string; currency_code: string }; supplementary_data?: { related_ids?: { order_id?: string } } };
@@ -23,7 +32,8 @@ export async function POST(req: Request) {
     const ref = event.resource.custom_id;
     const amount = Number(event.resource.amount?.value);
     if (ref && Number.isFinite(amount) && event.resource.amount?.currency_code === 'GBP') {
-      const row = getDb().prepare('SELECT deposit_amount FROM bookings WHERE ref = ?').get(ref) as { deposit_amount: number } | undefined;
+      const table = ref.startsWith('HDH-') ? 'hostel_bookings' : 'bookings';
+      const row = getDb().prepare(`SELECT deposit_amount FROM ${table} WHERE ref = ?`).get(ref) as { deposit_amount: number } | undefined;
       if (row && Math.abs(row.deposit_amount - amount) <= 0.009) {
         recordPayment(ref, amount, event.resource.supplementary_data?.related_ids?.order_id ?? null, event.resource.id ?? null, 'webhook');
       } else {

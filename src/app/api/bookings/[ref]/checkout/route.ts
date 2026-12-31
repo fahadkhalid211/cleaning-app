@@ -3,7 +3,7 @@ import { requireUser } from '@/lib/server/auth';
 import { getForCustomer } from '@/lib/server/bookings';
 import { getDb } from '@/lib/server/db';
 import { HttpError, route } from '@/lib/server/http';
-import { calculateDeposit, createCheckoutSession, isPayPalConfigured } from '@/lib/server/paypal';
+import { calculateDeposit, createCheckoutSession, isPayPalConfigured, siteOrigin } from '@/lib/server/paypal';
 
 type Ctx = { params: Promise<{ ref: string }> };
 
@@ -17,12 +17,14 @@ export const POST = route<Ctx>(async (req, { params }) => {
   const db = getDb();
   const booking = getForCustomer(db, user.id, ref);
 
+  if (booking.status === 'cancelled') throw new HttpError(409, 'This booking has been cancelled.');
+
   if (booking.paymentStatus === 'paid' || booking.paymentStatus === 'deposit_paid') {
     throw new HttpError(400, 'Deposit for this booking has already been paid.');
   }
 
   const { depositAmount } = calculateDeposit(booking.total);
-  const origin = req.headers.get('origin') || process.env.NEXT_PUBLIC_APP_URL || 'https://hoodie.services';
+  const origin = siteOrigin(req);
 
   const checkoutUrl = await createCheckoutSession({
     bookingRef: ref,

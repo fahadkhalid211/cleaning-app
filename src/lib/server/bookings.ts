@@ -120,6 +120,8 @@ export function customerHasClash(db: DatabaseSync, customerId: number, date: str
 
 const SLOT_TAKEN = 'Sorry, that time was just booked by someone else. Please pick another time.';
 
+const MAX_OPEN_BOOKINGS = 10;
+
 export interface CreatedBooking {
   ref: string;
   /** What the customer pays, after the referral discount and account credit. */
@@ -155,6 +157,13 @@ export function createBooking(
             referralNote: null,
           };
         }
+      }
+      // Booking needs no payment up front, so one account must not be able to fill the calendar.
+      const { n: open } = db
+        .prepare("SELECT COUNT(*) AS n FROM bookings WHERE customer_id = ? AND status = 'confirmed' AND date >= ?")
+        .get(customerId, nowInBusinessTz().date) as { n: number };
+      if (open >= MAX_OPEN_BOOKINGS) {
+        throw new HttpError(409, `You already have ${MAX_OPEN_BOOKINGS} cleans booked. Please call us to book more.`);
       }
       if (customerHasClash(db, customerId, d.date, d.startMin, d.durationMin)) {
         throw new HttpError(409, 'You already have a cleaning booked at that time. Please choose a different time.', 'startMin');

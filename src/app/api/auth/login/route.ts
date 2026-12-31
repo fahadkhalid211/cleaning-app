@@ -24,6 +24,10 @@ export const POST = route(async (req) => {
 
   // Always run the hash so response time doesn't reveal whether the email exists.
   const ok = verifyPassword(password, user?.password_hash ?? DUMMY_HASH);
+  // Only said once the password is right, so it can't be used to discover accounts.
+  if (user && ok && user.active !== 1 && user.role === 'cleaner' && portal === 'cleaner') {
+    throw new HttpError(403, 'Your cleaner account is not active yet. Please ask the office to approve it.');
+  }
   if (!user || !ok || user.active !== 1 || user.role !== portal) {
     throw new HttpError(401, 'That email and password do not match. Please check and try again.');
   }

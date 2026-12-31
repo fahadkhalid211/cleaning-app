@@ -5,6 +5,7 @@ import { isAgentConfigured, reply } from '@/lib/server/agent/agent';
 import { chatRating, countChat, createSession, dropSession, loadSession, lockSession, saveSession } from '@/lib/server/agent/store';
 import { getSessionUser } from '@/lib/server/auth';
 import { clientIp, HttpError, rateLimit, readJson, route } from '@/lib/server/http';
+import { siteOrigin } from '@/lib/server/paypal';
 
 const MAX_MESSAGE = 1000;
 const MAX_TURNS = 40;
@@ -40,7 +41,7 @@ export const POST = route(async (req) => {
 
   countChat(session.id);
 
-  const origin = req.headers.get('origin') || process.env.NEXT_PUBLIC_APP_URL || BRAND.url;
+  const origin = siteOrigin(req);
   const locale = body.locale === 'cn' ? 'cn' : 'en';
   const encoder = new TextEncoder();
   const stream = new ReadableStream({

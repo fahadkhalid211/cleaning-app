@@ -57,7 +57,7 @@ function context(ctx: ToolContext): string {
   const days = Array.from({ length: 8 }, (_, i) => addDays(today, i)).map((d) => `${weekdayName(d).slice(0, 3)} ${d}`);
   const who =
     ctx.user?.role === 'customer'
-      ? `Signed in: ${ctx.user.name}, ${ctx.user.email}, ${ctx.user.phone}.`
+      ? `Signed in: ${ctx.user.name}.`
       : ctx.user
         ? 'Staff account: cannot book.'
         : 'Not signed in.';

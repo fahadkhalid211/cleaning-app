@@ -5,6 +5,13 @@ import { audit, getDb } from '@/lib/server/db';
 // PayPal Orders v2 over plain fetch (no SDK). Env: PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET,
 // PAYPAL_ENV / PAYPAL_MODE ("live" | "production" | "sandbox", default sandbox), PAYPAL_WEBHOOK_ID.
 
+/** Where PayPal sends the customer back. In production this never comes from the request. */
+export function siteOrigin(req: Request): string {
+  const configured = (process.env.NEXT_PUBLIC_APP_URL || '').replace(/\/+$/, '');
+  if (process.env.NODE_ENV === 'production') return configured || BRAND.url;
+  return req.headers.get('origin') || configured || BRAND.url;
+}
+
 export function isPayPalConfigured(): boolean {
   return Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET);
 }

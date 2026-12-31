@@ -22,6 +22,9 @@ export const POST = route(async (req) => {
     .get(email) as { id: number; role: Role; name: string; email: string; phone: string; password_hash: string; active: number } | undefined;
 
   const ok = verifyPassword(password, user?.password_hash ?? DUMMY_HASH);
+  if (user && ok && user.active !== 1 && user.role === 'cleaner') {
+    throw new HttpError(403, 'Your cleaner account is not active yet. Please ask the office to approve it.');
+  }
   if (!user || !ok || user.active !== 1 || user.role !== 'cleaner') {
     throw new HttpError(401, 'That email and password do not match. Please check and try again.');
   }
